@@ -80,7 +80,7 @@ export default function FamilyTripApp() {
     setAuthError("");
     if (!supabase) return;
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) setAuthError("Λάθος email ή κωδικός πρόσβασης.");
+    if (error) setAuthError(error.message);
   };
 
   const handleLogout = async () => {
