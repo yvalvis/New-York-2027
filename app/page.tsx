@@ -7,8 +7,6 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 
-const TRIP_PIN = "2026";
-
 const SCHEDULE = [
   {
     day: "Ημέρα 1 • Άφιξη & Hoboken",
@@ -28,42 +26,46 @@ const SCHEDULE = [
 ];
 
 export default function FamilyTripApp() {
-  const [unlocked, setUnlocked] = useState(false);
-  const [pinInput, setPinInput] = useState("");
-  const [userName, setUserName] = useState("");
-  const [activeTab, setActiveTab] = useState<"tickets" | "schedule" | "ideas" | "chat">("tickets");
+  const [session, setSession] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authError, setAuthError] = useState("");
 
+  const [activeTab, setActiveTab] = useState<"tickets" | "schedule" | "ideas" | "chat">("tickets");
   const [tickets, setTickets] = useState<any[]>([]);
   const [ideas, setIdeas] = useState<any[]>([]);
   const [messages, setMessages] = useState<any[]>([]);
-  const [dbError, setDbError] = useState("");
 
   const [newIdeaTitle, setNewIdeaTitle] = useState("");
   const [newIdeaNote, setNewIdeaNote] = useState("");
   const [newIdeaPhoto, setNewIdeaPhoto] = useState("");
   const [chatInput, setChatInput] = useState("");
 
+  // Παίρνει το πρώτο κομμάτι του email ως όνομα (π.χ. kostas@gmail.com -> kostas)
+  const userName = session?.user?.email ? session.user.email.split("@")[0] : "Μέλος";
+
   useEffect(() => {
-    const savedName = localStorage.getItem("trip_user_name");
-    const savedUnlock = localStorage.getItem("trip_unlocked");
-    if (savedName && savedUnlock === "true") {
-      setUserName(savedName);
-      setUnlocked(true);
-    }
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setLoading(false);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
-    if (!unlocked) return;
-    fetchAllData();
-  }, [unlocked]);
+    if (session) fetchAllData();
+  }, [session]);
 
   const fetchAllData = async () => {
-    if (!supabase) {
-      setDbError("Δεν βρέθηκαν τα κλειδιά στο .env.local");
-      return;
-    }
-    const { data: tData, error: tErr } = await supabase.from("tickets").select("*").order("id");
-    if (tErr) setDbError(tErr.message);
+    if (!supabase) return;
+    const { data: tData } = await supabase.from("tickets").select("*").order("id");
     if (tData) setTickets(tData);
 
     const { data: iData } = await supabase.from("ideas").select("*").order("votes", { ascending: false });
@@ -73,15 +75,17 @@ export default function FamilyTripApp() {
     if (mData) setMessages(mData);
   };
 
-  const handleUnlock = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pinInput === TRIP_PIN && userName.trim()) {
-      localStorage.setItem("trip_user_name", userName.trim());
-      localStorage.setItem("trip_unlocked", "true");
-      setUnlocked(true);
-    } else {
-      alert("Βάλε το όνομά σου και το σωστό 4ψήφιο PIN (2026)!");
-    }
+    setAuthError("");
+    if (!supabase) return;
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) setAuthError("Λάθος email ή κωδικός πρόσβασης.");
+  };
+
+  const handleLogout = async () => {
+    if (!supabase) return;
+    await supabase.auth.signOut();
   };
 
   const handleAddIdea = async (e: React.FormEvent) => {
@@ -118,32 +122,42 @@ export default function FamilyTripApp() {
     fetchAllData();
   };
 
-  // --- ΟΘΟΝΗ ΕΙΣΟΔΟΥ (PIN) ---
-  if (!unlocked) {
+  if (loading) {
+    return <div style={styles.loginScreen}>Φόρτωση...</div>;
+  }
+
+  // --- ΟΘΟΝΗ ΣΥΝΔΕΣΗΣ (EMAIL & PASSWORD) ---
+  if (!session) {
     return (
       <div style={styles.loginScreen}>
-        <form onSubmit={handleUnlock} style={styles.loginCard}>
-          <h1 style={{ margin: "0 0 8px", fontSize: "24px", textAlign: "center" }}>Οικογενειακό Ταξίδι</h1>
+        <form onSubmit={handleLogin} style={styles.loginCard}>
+          <h1 style={{ margin: "0 0 8px", fontSize: "24px", textAlign: "center" }}>New York 2027</h1>
           <p style={{ margin: "0 0 20px", fontSize: "14px", color: "#94a3b8", textAlign: "center" }}>
-            Συμπλήρωσε το όνομά σου & το PIN πρόσβασης
+            Ιδιωτική πρόσβαση οικογένειας
           </p>
+          {authError && (
+            <div style={{ background: "#7f1d1d", color: "#fecaca", padding: "10px", borderRadius: "8px", fontSize: "13px", marginBottom: "12px", textAlign: "center" }}>
+              {authError}
+            </div>
+          )}
           <input
-            type="text"
-            placeholder="Το όνομά σου (π.χ. Κώστας)"
-            value={userName}
-            onChange={(e) => setUserName(e.target.value)}
+            type="email"
+            placeholder="Email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             style={styles.loginInput}
           />
           <input
             type="password"
-            maxLength={4}
-            placeholder="PIN (2026)"
-            value={pinInput}
-            onChange={(e) => setPinInput(e.target.value)}
-            style={{ ...styles.loginInput, textAlign: "center", fontSize: "20px", letterSpacing: "6px" }}
+            placeholder="Κωδικός πρόσβασης"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            style={styles.loginInput}
           />
           <button type="submit" style={styles.primaryBtn}>
-            Είσοδος στο Ταξίδι
+            Σύνδεση
           </button>
         </form>
       </div>
@@ -155,20 +169,18 @@ export default function FamilyTripApp() {
     <div style={styles.appContainer}>
       <header style={styles.header}>
         <div>
-          <div style={{ fontSize: "11px", opacity: 0.85, textTransform: "uppercase" }}>12 – 18 Δεκεμβρίου 2026</div>
-          <h1 style={{ margin: "2px 0 0", fontSize: "20px" }}>Hoboken & NYC Trip</h1>
+          <div style={{ fontSize: "11px", opacity: 0.85, textTransform: "uppercase" }}>Οικογενειακό Ταξίδι</div>
+          <h1 style={{ margin: "2px 0 0", fontSize: "20px" }}>New York 2027</h1>
         </div>
-        <span style={styles.badge}>Γεια σου, {userName}</span>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <span style={styles.badge}>{userName}</span>
+          <button onClick={handleLogout} style={{ background: "rgba(255,255,255,0.2)", border: "none", color: "#fff", padding: "6px 10px", borderRadius: "12px", fontSize: "11px", cursor: "pointer" }}>
+            Έξοδος
+          </button>
+        </div>
       </header>
 
-      {dbError && (
-        <div style={{ background: "#fee2e2", color: "#991b1b", padding: "12px", margin: "12px", borderRadius: "10px", fontSize: "13px" }}>
-          ⚠️ Σφάλμα σύνδεσης: {dbError}
-        </div>
-      )}
-
       <main style={{ padding: "16px" }}>
-        {/* ΕΙΣΙΤΗΡΙΑ */}
         {activeTab === "tickets" && (
           <div>
             <h2 style={styles.sectionTitle}>Εισιτήρια & Διαμονή</h2>
@@ -186,7 +198,6 @@ export default function FamilyTripApp() {
           </div>
         )}
 
-        {/* ΠΡΟΓΡΑΜΜΑ */}
         {activeTab === "schedule" && (
           <div>
             <h2 style={styles.sectionTitle}>Ημερήσιο Πρόγραμμα</h2>
@@ -209,7 +220,6 @@ export default function FamilyTripApp() {
           </div>
         )}
 
-        {/* ΙΔΕΕΣ */}
         {activeTab === "ideas" && (
           <div>
             <h2 style={styles.sectionTitle}>Προτάσεις & Ψηφοφορία</h2>
@@ -258,7 +268,6 @@ export default function FamilyTripApp() {
           </div>
         )}
 
-        {/* CHAT */}
         {activeTab === "chat" && (
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -289,7 +298,6 @@ export default function FamilyTripApp() {
         )}
       </main>
 
-      {/* ΚΑΤΩ ΜΕΝΟΥ */}
       <nav style={styles.nav}>
         {[
           { id: "tickets", label: "Εισιτήρια" },
@@ -333,4 +341,3 @@ const styles: { [key: string]: React.CSSProperties } = {
   nav: { position: "fixed", bottom: 0, left: 0, right: 0, maxWidth: "460px", margin: "0 auto", background: "#fff", borderTop: "1px solid #e2e8f0", display: "flex", justifyContent: "space-around", padding: "10px 0" },
   navBtn: { border: "none", padding: "8px 14px", borderRadius: "10px", fontSize: "13px", cursor: "pointer" },
 };
-
