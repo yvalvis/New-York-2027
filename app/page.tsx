@@ -84,6 +84,13 @@ export default function FamilyTripApp() {
 
     const { data: mData } = await supabase.from("messages").select("*").order("created_at", { ascending: true });
     if (mData) setMessages(mData);
+
+    const fetchAllData = async () => {
+  if (!supabase) return;
+  const { data: trData, error: trError } = await supabase.from("travelers").select("*").order("id");
+  if (trError) alert("Σφάλμα βάσης: " + trError.message);
+  if (trData) setTravelers(trData);
+
   };
 
   const handleLogin = async (e: React.FormEvent) => {
