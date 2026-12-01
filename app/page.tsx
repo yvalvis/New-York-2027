@@ -61,12 +61,12 @@ export default function FamilyTripApp() {
   }, [session]);
 
   const fetchAllData = async () => {
-    if (!supabase) return;
-    const [tRes, trRes, sRes, trnRes, tskRes, exRes, iRes, mRes] = await Promise.all([
-      supabase.from("tickets").select("*").order("id"), 
-      const { data: cfg } = await supabase.from("app_settings").select("*").eq("id", 1).single();
-if (cfg) setSettings(cfg);
+       if (!supabase) return;
+    const { data: cfg } = await supabase.from("app_settings").select("*").eq("id", 1).single();
+    if (cfg) setSettings(cfg);
 
+    const [tRes, trRes, sRes, trnRes, tskRes, exRes, iRes, mRes] = await Promise.all([
+      supabase.from("tickets").select("*").order("id"),
       supabase.from("travelers").select("*").order("id"),
       supabase.from("schedule").select("*").order("sort_order").order("id"),
       supabase.from("transit").select("*").order("id"),
