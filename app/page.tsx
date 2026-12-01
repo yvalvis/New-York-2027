@@ -7,24 +7,6 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 
-const SCHEDULE = [
-  {
-    day: "Ημέρα 1 • Άφιξη & Hoboken (22 Μαΐου)",
-    items: [
-      { time: "14:00", title: "Άφιξη στο αεροδρόμιο Newark (EWR)", note: "Πτήση United UA 125" },
-      { time: "16:30", title: "Check-in & βόλτα στο Hoboken", note: "Washington St & Pier A Park" },
-    ],
-  },
-  {
-    day: "Ημέρα 2 • Midtown Manhattan (23 Μαΐου)",
-    items: [
-      { time: "09:30", title: "PATH Train για 33rd St", note: "~18 λεπτά από Hoboken Terminal ($3)" },
-      { time: "11:00", title: "Bryant Park & Public Library", note: "Καφές και βόλτα" },
-      { time: "16:15", title: "Top of the Rock", note: "Θέα στο ηλιοβασίλεμα" },
-    ],
-  },
-];
-
 export default function FamilyTripApp() {
   const [session, setSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -33,12 +15,19 @@ export default function FamilyTripApp() {
   const [authError, setAuthError] = useState("");
   const [isDesktop, setIsDesktop] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<"tickets" | "travelers" | "schedule" | "ideas" | "chat">("tickets");
+  const [activeTab, setActiveTab] = useState<"tickets" | "travelers" | "schedule" | "transit" | "tasks" | "ideas" | "chat">("tickets");
   const [tickets, setTickets] = useState<any[]>([]);
   const [travelers, setTravelers] = useState<any[]>([]);
+  const [schedule, setSchedule] = useState<any[]>([]);
+  const [transit, setTransit] = useState<any[]>([]);
+  const [tasks, setTasks] = useState<any[]>([]);
+  const [extraSections, setExtraSections] = useState<any[]>([]);
   const [ideas, setIdeas] = useState<any[]>([]);
   const [messages, setMessages] = useState<any[]>([]);
 
+  // Φόρμες γρήγορης προσθήκης μέσα από το site
+  const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [newTaskDue, setNewTaskDue] = useState("");
   const [newIdeaTitle, setNewIdeaTitle] = useState("");
   const [newIdeaNote, setNewIdeaNote] = useState("");
   const [newIdeaPhoto, setNewIdeaPhoto] = useState("");
@@ -59,11 +48,9 @@ export default function FamilyTripApp() {
       setSession(session);
       setLoading(false);
     });
-
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
     });
-
     return () => subscription.unsubscribe();
   }, []);
 
@@ -73,24 +60,25 @@ export default function FamilyTripApp() {
 
   const fetchAllData = async () => {
     if (!supabase) return;
-    const { data: tData } = await supabase.from("tickets").select("*").order("id");
-    if (tData) setTickets(tData);
+    const [tRes, trRes, sRes, trnRes, tskRes, exRes, iRes, mRes] = await Promise.all([
+      supabase.from("tickets").select("*").order("id"),
+      supabase.from("travelers").select("*").order("id"),
+      supabase.from("schedule").select("*").order("sort_order").order("id"),
+      supabase.from("transit").select("*").order("id"),
+      supabase.from("tasks").select("*").order("is_done").order("id"),
+      supabase.from("extra_sections").select("*").order("id"),
+      supabase.from("ideas").select("*").order("votes", { ascending: false }),
+      supabase.from("messages").select("*").order("created_at", { ascending: true }),
+    ]);
 
-    const { data: trData } = await supabase.from("travelers").select("*").order("id");
-    if (trData) setTravelers(trData);
-
-    const { data: iData } = await supabase.from("ideas").select("*").order("votes", { ascending: false });
-    if (iData) setIdeas(iData);
-
-    const { data: mData } = await supabase.from("messages").select("*").order("created_at", { ascending: true });
-    if (mData) setMessages(mData);
-
-    const fetchAllData = async () => {
-  if (!supabase) return;
-  const { data: trData, error: trError } = await supabase.from("travelers").select("*").order("id");
-  if (trError) alert("Σφάλμα βάσης: " + trError.message);
-  if (trData) setTravelers(trData);
-
+    if (tRes.data) setTickets(tRes.data);
+    if (trRes.data) setTravelers(trRes.data);
+    if (sRes.data) setSchedule(sRes.data);
+    if (trnRes.data) setTransit(trnRes.data);
+    if (tskRes.data) setTasks(tskRes.data);
+    if (exRes.data) setExtraSections(exRes.data);
+    if (iRes.data) setIdeas(iRes.data);
+    if (mRes.data) setMessages(mRes.data);
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -102,24 +90,34 @@ export default function FamilyTripApp() {
   };
 
   const handleLogout = async () => {
+    if (supabase) await supabase.auth.signOut();
+  };
+
+  const handleAddTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTaskTitle.trim() || !supabase) return;
+    await supabase.from("tasks").insert([{ title: newTaskTitle, assignee: userName, due_date: newTaskDue || "Πριν το ταξίδι", is_done: false }]);
+    setNewTaskTitle("");
+    setNewTaskDue("");
+    fetchAllData();
+  };
+
+  const handleToggleTask = async (id: number, currentStatus: boolean) => {
     if (!supabase) return;
-    await supabase.auth.signOut();
+    await supabase.from("tasks").update({ is_done: !currentStatus }).eq("id", id);
+    fetchAllData();
   };
 
   const handleAddIdea = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newIdeaTitle.trim() || !supabase) return;
-    await supabase.from("ideas").insert([
-      {
-        title: newIdeaTitle,
-        author: userName,
-        note: newIdeaNote,
-        photo_url:
-          newIdeaPhoto.trim() ||
-          "https://unsplash.com",
-        votes: 1,
-      },
-    ]);
+    await supabase.from("ideas").insert([{
+      title: newIdeaTitle,
+      author: userName,
+      note: newIdeaNote,
+      photo_url: newIdeaPhoto.trim() || "https://unsplash.com",
+      votes: 1,
+    }]);
     setNewIdeaTitle("");
     setNewIdeaNote("");
     setNewIdeaPhoto("");
@@ -144,13 +142,20 @@ export default function FamilyTripApp() {
     { id: "tickets", label: "Εισιτήρια", icon: "🎟️" },
     { id: "travelers", label: "Ταξιδιώτες", icon: "👥" },
     { id: "schedule", label: "Πρόγραμμα", icon: "📅" },
+    { id: "transit", label: "Μετακινήσεις", icon: "🚇" },
+    { id: "tasks", label: "Tasks", icon: "✅" },
     { id: "ideas", label: "Ιδέες", icon: "💡" },
     { id: "chat", label: "Chat", icon: "💬" },
   ];
 
-  if (loading) {
-    return <div style={styles.loginScreen}>Φόρτωση...</div>;
-  }
+  // Ομαδοποίηση προγράμματος ανά ημέρα
+  const groupedSchedule = schedule.reduce((acc: any, item: any) => {
+    if (!acc[item.day_title]) acc[item.day_title] = [];
+    acc[item.day_title].push(item);
+    return acc;
+  }, {});
+
+  if (loading) return <div style={styles.loginScreen}>Φόρτωση...</div>;
 
   if (!session) {
     return (
@@ -158,14 +163,8 @@ export default function FamilyTripApp() {
         <form onSubmit={handleLogin} style={styles.loginCard}>
           <div style={{ fontSize: "36px", textAlign: "center", marginBottom: "8px" }}>🗽</div>
           <h1 style={{ margin: "0 0 6px", fontSize: "26px", textAlign: "center", fontWeight: 800 }}>New York 2027</h1>
-          <p style={{ margin: "0 0 24px", fontSize: "14px", color: "#94a3b8", textAlign: "center" }}>
-            Οικογενειακός Οδηγός & Κρατήσεις
-          </p>
-          {authError && (
-            <div style={{ background: "rgba(220, 38, 38, 0.2)", border: "1px solid #ef4444", color: "#fecaca", padding: "10px", borderRadius: "10px", fontSize: "13px", marginBottom: "14px", textAlign: "center" }}>
-              {authError}
-            </div>
-          )}
+          <p style={{ margin: "0 0 24px", fontSize: "14px", color: "#94a3b8", textAlign: "center" }}>Οικογενειακός Οδηγός & Κρατήσεις</p>
+          {authError && <div style={{ background: "rgba(220,38,38,0.2)", border: "1px solid #ef4444", color: "#fecaca", padding: "10px", borderRadius: "10px", fontSize: "13px", marginBottom: "14px", textAlign: "center" }}>{authError}</div>}
           <input type="email" placeholder="Email" required value={email} onChange={(e) => setEmail(e.target.value)} style={styles.loginInput} />
           <input type="password" placeholder="Κωδικός πρόσβασης" required value={password} onChange={(e) => setPassword(e.target.value)} style={styles.loginInput} />
           <button type="submit" style={styles.primaryBtn}>Είσοδος</button>
@@ -180,9 +179,7 @@ export default function FamilyTripApp() {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
             <div>
               <span style={styles.heroTag}>🗽 22 – 29 ΜΑΪΟΥ 2027</span>
-              <h1 style={{ margin: "6px 0 2px", fontSize: isDesktop ? "30px" : "22px", fontWeight: 800 }}>
-                New York & Hoboken 2027
-              </h1>
+              <h1 style={{ margin: "6px 0 2px", fontSize: isDesktop ? "30px" : "22px", fontWeight: 800 }}>New York & Hoboken 2027</h1>
               <p style={{ margin: 0, fontSize: "13px", opacity: 0.9 }}>Κράτηση United Airlines: ELQW4T</p>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
@@ -194,15 +191,7 @@ export default function FamilyTripApp() {
           {isDesktop && (
             <nav style={styles.desktopNav}>
               {navItems.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
-                  style={{
-                    ...styles.desktopNavBtn,
-                    background: activeTab === tab.id ? "#ffffff" : "rgba(255,255,255,0.12)",
-                    color: activeTab === tab.id ? "#0f172a" : "#ffffff",
-                  }}
-                >
+                <button key={tab.id} onClick={() => setActiveTab(tab.id as any)} style={{ ...styles.desktopNavBtn, background: activeTab === tab.id ? "#ffffff" : "rgba(255,255,255,0.12)", color: activeTab === tab.id ? "#0f172a" : "#ffffff" }}>
                   <span>{tab.icon}</span> {tab.label}
                 </button>
               ))}
@@ -214,7 +203,7 @@ export default function FamilyTripApp() {
       <main style={{ ...styles.mainContainer, paddingBottom: isDesktop ? "50px" : "95px" }}>
         {activeTab === "tickets" && (
           <div>
-            <h2 style={styles.sectionTitle}>🎟️ Εισιτήρια & Διαμονή</h2>
+            <h2 style={styles.sectionTitle}>🎟️ Εισιτήρια, Διαμονή & Σημαντικές Πληροφορίες</h2>
             <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: "16px" }}>
               {tickets.map((t) => (
                 <div key={t.id} style={styles.card}>
@@ -222,9 +211,20 @@ export default function FamilyTripApp() {
                     <span style={styles.tag}>{t.category}</span>
                     <span style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>{t.date_info}</span>
                   </div>
-                  <h3 style={{ margin: "6px 0", fontSize: "18px", color: "#0f172a" }}>{t.title}</h3>
+                  <h3 style={{ margin: "6px 0", fontSize: "18px" }}>{t.title}</h3>
                   <div style={styles.codeBox}>{t.code}</div>
                   <p style={{ margin: 0, fontSize: "14px", color: "#475569", lineHeight: 1.5 }}>{t.details}</p>
+                </div>
+              ))}
+              {extraSections.map((ex) => (
+                <div key={ex.id} style={styles.card}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                    <span style={styles.tag}>{ex.section_name}</span>
+                    {ex.badge && <span style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>{ex.badge}</span>}
+                  </div>
+                  <h3 style={{ margin: "6px 0", fontSize: "18px" }}>{ex.card_title}</h3>
+                  <p style={{ margin: "8px 0 0", fontSize: "14px", color: "#475569", lineHeight: 1.5 }}>{ex.body}</p>
+                  {ex.link_url && <a href={ex.link_url} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", marginTop: "10px", color: "#0284c7", fontWeight: 700, fontSize: "13px" }}>Άνοιγμα συνδέσμου ↗</a>}
                 </div>
               ))}
             </div>
@@ -238,15 +238,15 @@ export default function FamilyTripApp() {
               {travelers.map((tr) => (
                 <div key={tr.id} style={styles.card}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
-                    <h3 style={{ margin: 0, fontSize: "18px", color: "#0f172a" }}>👤 {tr.full_name}</h3>
+                    <h3 style={{ margin: 0, fontSize: "18px" }}>👤 {tr.full_name}</h3>
                     <span style={styles.tag}>{tr.role_label}</span>
                   </div>
                   <div style={styles.codeBox}>eTicket: {tr.eticket_number}</div>
                   <div style={{ fontSize: "13px", color: "#334155", lineHeight: 1.7, marginTop: "8px" }}>
-                    <div><strong>✈️ Θέση Μετάβασης:</strong> {tr.seat_outbound}</div>
-                    <div><strong>✈️ Θέση Επιστροφής:</strong> {tr.seat_return}</div>
+                    <div><strong>✈️ Μετάβαση:</strong> {tr.seat_outbound}</div>
+                    <div><strong>✈️ Επιστροφή:</strong> {tr.seat_return}</div>
                     <div><strong>🧳 Αποσκευές:</strong> {tr.baggage_info}</div>
-                    <div><strong>🛂 Κατάσταση ESTA:</strong> {tr.esta_status}</div>
+                    <div><strong>🛂 ESTA:</strong> {tr.esta_status}</div>
                   </div>
                 </div>
               ))}
@@ -258,17 +258,15 @@ export default function FamilyTripApp() {
           <div>
             <h2 style={styles.sectionTitle}>📅 Ημερήσιο Πρόγραμμα</h2>
             <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: "16px" }}>
-              {SCHEDULE.map((dayBlock, idx) => (
-                <div key={idx} style={styles.card}>
-                  <h3 style={{ margin: "0 0 14px", color: "#0284c7", fontSize: "17px", borderBottom: "2px solid #f1f5f9", paddingBottom: "10px" }}>
-                    {dayBlock.day}
-                  </h3>
-                  {dayBlock.items.map((item, i) => (
-                    <div key={i} style={{ display: "flex", gap: "14px", marginBottom: "14px", alignItems: "flex-start" }}>
-                      <span style={styles.timePill}>{item.time}</span>
+              {Object.keys(groupedSchedule).map((dayTitle) => (
+                <div key={dayTitle} style={styles.card}>
+                  <h3 style={{ margin: "0 0 14px", color: "#0284c7", fontSize: "17px", borderBottom: "2px solid #f1f5f9", paddingBottom: "10px" }}>{dayTitle}</h3>
+                  {groupedSchedule[dayTitle].map((item: any) => (
+                    <div key={item.id} style={{ display: "flex", gap: "14px", marginBottom: "14px", alignItems: "flex-start" }}>
+                      <span style={styles.timePill}>{item.time_slot}</span>
                       <div>
-                        <div style={{ fontWeight: 700, fontSize: "15px", color: "#1e293b" }}>{item.title}</div>
-                        <div style={{ fontSize: "13px", color: "#64748b", marginTop: "2px" }}>{item.note}</div>
+                        <div style={{ fontWeight: 700, fontSize: "15px" }}>{item.activity}</div>
+                        <div style={{ fontSize: "13px", color: "#64748b", marginTop: "2px" }}>{item.notes}</div>
                       </div>
                     </div>
                   ))}
@@ -278,12 +276,60 @@ export default function FamilyTripApp() {
           </div>
         )}
 
+        {activeTab === "transit" && (
+          <div>
+            <h2 style={styles.sectionTitle}>🚇 Δρομολόγια, Εισιτήρια & Χάρτες</h2>
+            <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: "16px" }}>
+              {transit.map((item) => (
+                <div key={item.id} style={styles.card}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", gap: "8px", flexWrap: "wrap" }}>
+                    <span style={styles.tag}>{item.mode_badge}</span>
+                    <span style={{ fontSize: "12px", fontWeight: 700, color: "#0284c7" }}>{item.duration_cost}</span>
+                  </div>
+                  <h3 style={{ margin: "6px 0 8px", fontSize: "17px" }}>{item.route_title}</h3>
+                  <p style={{ margin: "0 0 14px", fontSize: "13px", color: "#475569", lineHeight: 1.6 }}>{item.instructions}</p>
+                  {item.map_url && (
+                    <a href={item.map_url} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", background: "#0f172a", color: "#fff", textDecoration: "none", padding: "8px 14px", borderRadius: "10px", fontSize: "12px", fontWeight: 700 }}>
+                      🗺️ Άνοιγμα Επίσημου Χάρτη / Δρομολογίων ↗
+                    </a>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === "tasks" && (
+          <div style={{ maxWidth: "720px", margin: "0 auto" }}>
+            <h2 style={styles.sectionTitle}>✅ Λίστα Ετοιμασιών (Tasks)</h2>
+            <form onSubmit={handleAddTask} style={{ ...styles.card, marginBottom: "20px", background: "#f8fafc", border: "1px dashed #cbd5e1" }}>
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                <input type="text" placeholder="Νέο task (π.χ. Κράτηση μουσείου...)" value={newTaskTitle} onChange={(e) => setNewTaskTitle(e.target.value)} style={{ ...styles.input, marginBottom: 0, flex: 2, minWidth: "200px" }} />
+                <input type="text" placeholder="Προθεσμία" value={newTaskDue} onChange={(e) => setNewTaskDue(e.target.value)} style={{ ...styles.input, marginBottom: 0, flex: 1, minWidth: "130px" }} />
+                <button type="submit" style={{ ...styles.smallBtn, padding: "12px 18px" }}>+ Προσθήκη</button>
+              </div>
+            </form>
+            {tasks.map((tsk) => (
+              <div key={tsk.id} onClick={() => handleToggleTask(tsk.id, tsk.is_done)} style={{ ...styles.card, marginBottom: "10px", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", opacity: tsk.is_done ? 0.6 : 1 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+                  <input type="checkbox" checked={tsk.is_done} onChange={() => {}} style={{ width: "20px", height: "20px", accentColor: "#0284c7" }} />
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: "15px", textDecoration: tsk.is_done ? "line-through" : "none" }}>{tsk.title}</div>
+                    <div style={{ fontSize: "12px", color: "#64748b", marginTop: "2px" }}>Υπεύθυνος: <strong>{tsk.assignee}</strong> • {tsk.due_date}</div>
+                  </div>
+                </div>
+                <span style={{ ...styles.tag, background: tsk.is_done ? "#dcfce7" : "#fef3c7", color: tsk.is_done ? "#166534" : "#92400e" }}>{tsk.is_done ? "Έτοιμο" : "Εκκρεμεί"}</span>
+              </div>
+            ))}
+          </div>
+        )}
+
         {activeTab === "ideas" && (
           <div>
             <h2 style={styles.sectionTitle}>💡 Προτάσεις & Ψηφοφορία</h2>
             <form onSubmit={handleAddIdea} style={{ ...styles.card, marginBottom: "24px", background: "#f8fafc", border: "1px dashed #cbd5e1" }}>
               <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "1fr 1fr" : "1fr", gap: "10px", marginBottom: "10px" }}>
-                <input type="text" placeholder="Τίτλος (π.χ. Joe's Pizza...)" value={newIdeaTitle} onChange={(e) => setNewIdeaTitle(e.target.value)} style={{ ...styles.input, marginBottom: 0 }} />
+                <input type="text" placeholder="Τίτλος πρότασης..." value={newIdeaTitle} onChange={(e) => setNewIdeaTitle(e.target.value)} style={{ ...styles.input, marginBottom: 0 }} />
                 <input type="text" placeholder="Περιγραφή / περιοχή" value={newIdeaNote} onChange={(e) => setNewIdeaNote(e.target.value)} style={{ ...styles.input, marginBottom: 0 }} />
               </div>
               <div style={{ display: "flex", gap: "10px" }}>
@@ -358,8 +404,8 @@ const styles: { [key: string]: React.CSSProperties } = {
   heroTag: { background: "rgba(255,255,255,0.15)", padding: "4px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: 700 },
   userBadge: { background: "rgba(255,255,255,0.15)", padding: "6px 14px", borderRadius: "20px", fontSize: "13px", fontWeight: 600 },
   logoutBtn: { background: "rgba(239, 68, 68, 0.25)", border: "1px solid rgba(239, 68, 68, 0.4)", color: "#fff", padding: "6px 12px", borderRadius: "20px", fontSize: "12px", cursor: "pointer" },
-  desktopNav: { display: "flex", gap: "10px", marginTop: "24px", borderTop: "1px solid rgba(255,255,255,0.15)", paddingTop: "18px" },
-  desktopNavBtn: { border: "none", padding: "10px 18px", borderRadius: "12px", fontSize: "14px", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" },
+  desktopNav: { display: "flex", gap: "8px", marginTop: "24px", borderTop: "1px solid rgba(255,255,255,0.15)", paddingTop: "18px", flexWrap: "wrap" },
+  desktopNavBtn: { border: "none", padding: "9px 15px", borderRadius: "12px", fontSize: "13px", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: "6px" },
   mainContainer: { maxWidth: "1040px", margin: "0 auto", padding: "24px 20px" },
   sectionTitle: { fontSize: "20px", fontWeight: 800, margin: "0 0 18px", color: "#0f172a" },
   card: { background: "#ffffff", padding: "20px", borderRadius: "18px", boxShadow: "0 4px 15px rgba(0,0,0,0.04)", border: "1px solid #e2e8f0" },
@@ -369,6 +415,6 @@ const styles: { [key: string]: React.CSSProperties } = {
   input: { width: "100%", boxSizing: "border-box", padding: "12px", borderRadius: "10px", border: "1px solid #cbd5e1", marginBottom: "10px", fontSize: "14px" },
   smallBtn: { background: "#0284c7", color: "#fff", border: "none", borderRadius: "10px", padding: "0 18px", fontWeight: 700, cursor: "pointer" },
   voteBtn: { background: "#e0f2fe", color: "#0369a1", border: "none", borderRadius: "10px", padding: "8px 14px", fontWeight: 800, fontSize: "13px", cursor: "pointer" },
-  mobileNav: { position: "fixed", bottom: 0, left: 0, right: 0, background: "#ffffff", borderTop: "1px solid #e2e8f0", display: "flex", justifyContent: "space-around", padding: "8px 4px" },
-  mobileNavBtn: { border: "none", padding: "6px 8px", borderRadius: "12px", fontSize: "11px", cursor: "pointer", flex: 1 },
+  mobileNav: { position: "fixed", bottom: 0, left: 0, right: 0, background: "#ffffff", borderTop: "1px solid #e2e8f0", display: "flex", overflowX: "auto", padding: "8px 6px", gap: "4px" },
+  mobileNavBtn: { border: "none", padding: "6px 10px", borderRadius: "12px", fontSize: "11px", cursor: "pointer", flexShrink: 0 },
 };
