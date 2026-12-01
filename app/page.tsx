@@ -9,18 +9,18 @@ const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabase
 
 const SCHEDULE = [
   {
-    day: "Ημέρα 1 • Άφιξη & Hoboken",
+    day: "Ημέρα 1 • Άφιξη & Hoboken (22 Μαΐου)",
     items: [
-      { time: "15:00", title: "Check-in στο κατάλυμα", note: "Τακτοποίηση & βόλτα στη Washington St" },
-      { time: "18:30", title: "Pier A Park", note: "Ηλιοβασίλεμα με θέα το Manhattan" },
+      { time: "14:00", title: "Άφιξη στο αεροδρόμιο Newark (EWR)", note: "Πτήση United UA 125" },
+      { time: "16:30", title: "Check-in & βόλτα στο Hoboken", note: "Washington St & Pier A Park" },
     ],
   },
   {
-    day: "Ημέρα 2 • Midtown Manhattan",
+    day: "Ημέρα 2 • Midtown Manhattan (23 Μαΐου)",
     items: [
       { time: "09:30", title: "PATH Train για 33rd St", note: "~18 λεπτά από Hoboken Terminal ($3)" },
       { time: "11:00", title: "Bryant Park & Public Library", note: "Καφές και βόλτα" },
-      { time: "16:15", title: "Top of the Rock", note: "Τα εισιτήρια είναι στην καρτέλα Εισιτήρια" },
+      { time: "16:15", title: "Top of the Rock", note: "Θέα στο ηλιοβασίλεμα" },
     ],
   },
 ];
@@ -33,9 +33,9 @@ export default function FamilyTripApp() {
   const [authError, setAuthError] = useState("");
   const [isDesktop, setIsDesktop] = useState(false);
 
-    const [activeTab, setActiveTab] = useState<"tickets" | "travelers" | "schedule" | "ideas" | "chat">("tickets");
-  const [travelers, setTravelers] = useState<any[]>([]);
+  const [activeTab, setActiveTab] = useState<"tickets" | "travelers" | "schedule" | "ideas" | "chat">("tickets");
   const [tickets, setTickets] = useState<any[]>([]);
+  const [travelers, setTravelers] = useState<any[]>([]);
   const [ideas, setIdeas] = useState<any[]>([]);
   const [messages, setMessages] = useState<any[]>([]);
 
@@ -44,7 +44,7 @@ export default function FamilyTripApp() {
   const [newIdeaPhoto, setNewIdeaPhoto] = useState("");
   const [chatInput, setChatInput] = useState("");
 
-  const userName = session?.user?.email ? session.user.email.split("@")[0] : "Μέλος";
+  const userName = session?.user?.email ? session.user.email.split("@") : "Μέλος";
 
   useEffect(() => {
     const checkScreen = () => setIsDesktop(window.innerWidth >= 768);
@@ -76,15 +76,15 @@ export default function FamilyTripApp() {
     const { data: tData } = await supabase.from("tickets").select("*").order("id");
     if (tData) setTickets(tData);
 
+    const { data: trData } = await supabase.from("travelers").select("*").order("id");
+    if (trData) setTravelers(trData);
+
     const { data: iData } = await supabase.from("ideas").select("*").order("votes", { ascending: false });
     if (iData) setIdeas(iData);
 
     const { data: mData } = await supabase.from("messages").select("*").order("created_at", { ascending: true });
     if (mData) setMessages(mData);
-      
-    const { data: trData } = await supabase.from("travelers").select("*").order("id");
-    if (trData) setTravelers(trData);
-};
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,14 +133,12 @@ export default function FamilyTripApp() {
     fetchAllData();
   };
 
-    const navItems = [
-    { id: "tickets", label: "Εισιτήρια & Διαμονή", icon: "🎟️" },
+  const navItems = [
+    { id: "tickets", label: "Εισιτήρια", icon: "🎟️" },
     { id: "travelers", label: "Ταξιδιώτες", icon: "👥" },
     { id: "schedule", label: "Πρόγραμμα", icon: "📅" },
-    { id: "ideas", label: "Ιδέες & Ψήφοι", icon: "💡" },
-    { id: "chat", label: "Family Chat", icon: "💬" },
-  ];
-
+    { id: "ideas", label: "Ιδέες", icon: "💡" },
+    { id: "chat", label: "Chat", icon: "💬" },
   ];
 
   if (loading) {
@@ -161,43 +159,25 @@ export default function FamilyTripApp() {
               {authError}
             </div>
           )}
-          <input
-            type="email"
-            placeholder="Email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            style={styles.loginInput}
-          />
-          <input
-            type="password"
-            placeholder="Κωδικός πρόσβασης"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            style={styles.loginInput}
-          />
-          <button type="submit" style={styles.primaryBtn}>
-            Είσοδος
-          </button>
+          <input type="email" placeholder="Email" required value={email} onChange={(e) => setEmail(e.target.value)} style={styles.loginInput} />
+          <input type="password" placeholder="Κωδικός πρόσβασης" required value={password} onChange={(e) => setPassword(e.target.value)} style={styles.loginInput} />
+          <button type="submit" style={styles.primaryBtn}>Είσοδος</button>
         </form>
       </div>
     );
   }
-
   return (
     <div style={styles.pageBg}>
       <header style={styles.heroHeader}>
         <div style={styles.heroInner}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
             <div>
-              <span style={styles.heroTag}>🗽 ΟΙΚΟΓΕΝΕΙΑΚΟ ΤΑΞΙΔΙ</span>
+              <span style={styles.heroTag}>🗽 22 – 29 ΜΑΪΟΥ 2027</span>
               <h1 style={{ margin: "6px 0 2px", fontSize: isDesktop ? "30px" : "22px", fontWeight: 800 }}>
                 New York & Hoboken 2027
               </h1>
-              <p style={{ margin: 0, fontSize: "13px", opacity: 0.9 }}>Όλα τα εισιτήρια, το πρόγραμμα και οι ιδέες μας σε ένα μέρος</p>
+              <p style={{ margin: 0, fontSize: "13px", opacity: 0.9 }}>Κράτηση United Airlines: ELQW4T</p>
             </div>
-
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <span style={styles.userBadge}>👤 {userName}</span>
               <button onClick={handleLogout} style={styles.logoutBtn}>Έξοδος</button>
@@ -244,10 +224,9 @@ export default function FamilyTripApp() {
           </div>
         )}
 
-                {/* ΚΑΡΤΕΛΑ ΤΑΞΙΔΙΩΤΩΝ */}
         {activeTab === "travelers" && (
           <div>
-            <h2 style={styles.sectionTitle}>👥 Στοιχεία Ταξιδιωτών (Κράτηση ELQW4T)</h2>
+            <h2 style={styles.sectionTitle}>👥 Στοιχεία Ταξιδιωτών (5 Επιβάτες)</h2>
             <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: "16px" }}>
               {travelers.map((tr) => (
                 <div key={tr.id} style={styles.card}>
@@ -296,49 +275,27 @@ export default function FamilyTripApp() {
           <div>
             <h2 style={styles.sectionTitle}>💡 Προτάσεις & Ψηφοφορία</h2>
             <form onSubmit={handleAddIdea} style={{ ...styles.card, marginBottom: "24px", background: "#f8fafc", border: "1px dashed #cbd5e1" }}>
-              <div style={{ fontWeight: 700, fontSize: "14px", marginBottom: "10px", color: "#334155" }}>+ Πρότεινε ένα νέο μέρος ή δραστηριότητα</div>
               <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "1fr 1fr" : "1fr", gap: "10px", marginBottom: "10px" }}>
-                <input
-                  type="text"
-                  placeholder="Τίτλος (π.χ. Joe's Pizza, Central Park...)"
-                  value={newIdeaTitle}
-                  onChange={(e) => setNewIdeaTitle(e.target.value)}
-                  style={{ ...styles.input, marginBottom: 0 }}
-                />
-                <input
-                  type="text"
-                  placeholder="Σύντομη περιγραφή / περιοχή"
-                  value={newIdeaNote}
-                  onChange={(e) => setNewIdeaNote(e.target.value)}
-                  style={{ ...styles.input, marginBottom: 0 }}
-                />
+                <input type="text" placeholder="Τίτλος (π.χ. Joe's Pizza...)" value={newIdeaTitle} onChange={(e) => setNewIdeaTitle(e.target.value)} style={{ ...styles.input, marginBottom: 0 }} />
+                <input type="text" placeholder="Περιγραφή / περιοχή" value={newIdeaNote} onChange={(e) => setNewIdeaNote(e.target.value)} style={{ ...styles.input, marginBottom: 0 }} />
               </div>
               <div style={{ display: "flex", gap: "10px" }}>
-                <input
-                  type="url"
-                  placeholder="Link φωτογραφίας (προαιρετικό)"
-                  value={newIdeaPhoto}
-                  onChange={(e) => setNewIdeaPhoto(e.target.value)}
-                  style={{ ...styles.input, marginBottom: 0 }}
-                />
+                <input type="url" placeholder="Link φωτογραφίας (προαιρετικό)" value={newIdeaPhoto} onChange={(e) => setNewIdeaPhoto(e.target.value)} style={{ ...styles.input, marginBottom: 0 }} />
                 <button type="submit" style={styles.smallBtn}>Προσθήκη</button>
               </div>
             </form>
-
             <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(3, 1fr)" : "1fr", gap: "18px" }}>
               {ideas.map((idea) => (
                 <div key={idea.id} style={{ ...styles.card, padding: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}>
                   <img src={idea.photo_url} alt={idea.title} style={{ width: "100%", height: "180px", objectFit: "cover" }} />
                   <div style={{ padding: "16px", flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
                     <div>
-                      <h3 style={{ margin: "0 0 6px", fontSize: "16px", color: "#0f172a" }}>{idea.title}</h3>
-                      <p style={{ margin: "0 0 12px", fontSize: "13px", color: "#475569", lineHeight: 1.4 }}>{idea.note}</p>
+                      <h3 style={{ margin: "0 0 6px", fontSize: "16px" }}>{idea.title}</h3>
+                      <p style={{ margin: "0 0 12px", fontSize: "13px", color: "#475569" }}>{idea.note}</p>
                     </div>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid #f1f5f9", paddingTop: "10px" }}>
                       <span style={{ fontSize: "12px", color: "#94a3b8" }}>Από: <strong>{idea.author}</strong></span>
-                      <button onClick={() => handleVote(idea.id, idea.votes)} style={styles.voteBtn}>
-                        ▲ {idea.votes}
-                      </button>
+                      <button onClick={() => handleVote(idea.id, idea.votes)} style={styles.voteBtn}>▲ {idea.votes}</button>
                     </div>
                   </div>
                 </div>
@@ -351,47 +308,19 @@ export default function FamilyTripApp() {
           <div style={{ maxWidth: "680px", margin: "0 auto" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
               <h2 style={{ ...styles.sectionTitle, margin: 0 }}>💬 Family Chat</h2>
-              <button onClick={fetchAllData} style={{ background: "#e0f2fe", border: "none", color: "#0284c7", padding: "6px 12px", borderRadius: "8px", fontWeight: "bold", fontSize: "12px", cursor: "pointer" }}>
-                ↻ Ανανέωση
-              </button>
+              <button onClick={fetchAllData} style={{ background: "#e0f2fe", border: "none", color: "#0284c7", padding: "6px 12px", borderRadius: "8px", fontWeight: "bold", fontSize: "12px", cursor: "pointer" }}>↻ Ανανέωση</button>
             </div>
-            <div style={{ ...styles.card, minHeight: "340px", maxHeight: "440px", overflowY: "auto", background: "#f8fafc" }}>
-              {messages.length === 0 && (
-                <p style={{ textAlign: "center", color: "#94a3b8", fontSize: "14px", marginTop: "120px" }}>
-                  Δεν υπάρχουν μηνύματα ακόμα. Γράψε το πρώτο!
-                </p>
-              )}
-              {messages.map((m) => {
-                const isMe = m.sender === userName;
-                return (
-                  <div
-                    key={m.id}
-                    style={{
-                      background: isMe ? "#0284c7" : "#ffffff",
-                      color: isMe ? "#ffffff" : "#0f172a",
-                      padding: "12px 16px",
-                      borderRadius: "16px",
-                      marginBottom: "10px",
-                      maxWidth: "80%",
-                      marginLeft: isMe ? "auto" : "0",
-                      boxShadow: "0 1px 4px rgba(0,0,0,0.05)",
-                    }}
-                  >
-                    <div style={{ fontSize: "11px", fontWeight: "bold", opacity: 0.85, marginBottom: "3px" }}>{m.sender}</div>
-                    <div style={{ fontSize: "14px", lineHeight: 1.4 }}>{m.text}</div>
-                  </div>
-                );
-              })}
+            <div style={{ ...styles.card, minHeight: "300px", maxHeight: "420px", overflowY: "auto", background: "#f8fafc" }}>
+              {messages.map((m) => (
+                <div key={m.id} style={{ background: m.sender === userName ? "#0284c7" : "#fff", color: m.sender === userName ? "#fff" : "#0f172a", padding: "12px 16px", borderRadius: "16px", marginBottom: "10px", maxWidth: "80%", marginLeft: m.sender === userName ? "auto" : "0" }}>
+                  <div style={{ fontSize: "11px", fontWeight: "bold", opacity: 0.85 }}>{m.sender}</div>
+                  <div style={{ fontSize: "14px", marginTop: "2px" }}>{m.text}</div>
+                </div>
+              ))}
             </div>
             <form onSubmit={handleSendMessage} style={{ display: "flex", gap: "10px" }}>
-              <input
-                type="text"
-                placeholder="Γράψε μήνυμα στην οικογένεια..."
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                style={{ ...styles.input, marginBottom: 0, background: "#fff", padding: "14px" }}
-              />
-              <button type="submit" style={{ ...styles.smallBtn, padding: "0 24px", fontSize: "14px" }}>Αποστολή</button>
+              <input type="text" placeholder="Γράψε μήνυμα..." value={chatInput} onChange={(e) => setChatInput(e.target.value)} style={{ ...styles.input, marginBottom: 0, background: "#fff" }} />
+              <button type="submit" style={{ ...styles.smallBtn, padding: "0 24px" }}>Αποστολή</button>
             </form>
           </div>
         )}
@@ -400,18 +329,9 @@ export default function FamilyTripApp() {
       {!isDesktop && (
         <nav style={styles.mobileNav}>
           {navItems.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              style={{
-                ...styles.mobileNavBtn,
-                color: activeTab === tab.id ? "#0284c7" : "#64748b",
-                background: activeTab === tab.id ? "#e0f2fe" : "transparent",
-                fontWeight: activeTab === tab.id ? 700 : 500,
-              }}
-            >
-              <div style={{ fontSize: "16px", marginBottom: "2px" }}>{tab.icon}</div>
-              <div>{tab.label.split(" ")}</div>
+            <button key={tab.id} onClick={() => setActiveTab(tab.id as any)} style={{ ...styles.mobileNavBtn, color: activeTab === tab.id ? "#0284c7" : "#64748b", background: activeTab === tab.id ? "#e0f2fe" : "transparent", fontWeight: activeTab === tab.id ? 700 : 500 }}>
+              <div style={{ fontSize: "16px" }}>{tab.icon}</div>
+              <div>{tab.label}</div>
             </button>
           ))}
         </nav>
@@ -421,27 +341,27 @@ export default function FamilyTripApp() {
 }
 
 const styles: { [key: string]: React.CSSProperties } = {
-  loginScreen: { minHeight: "100vh", background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", padding: "20px", fontFamily: "system-ui, -apple-system, sans-serif" },
-  loginCard: { background: "rgba(30, 41, 59, 0.95)", padding: "36px", borderRadius: "24px", width: "100%", maxWidth: "380px", boxShadow: "0 20px 40px rgba(0,0,0,0.4)", border: "1px solid rgba(255,255,255,0.08)" },
+  loginScreen: { minHeight: "100vh", background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", padding: "20px", fontFamily: "system-ui, sans-serif" },
+  loginCard: { background: "rgba(30, 41, 59, 0.95)", padding: "36px", borderRadius: "24px", width: "100%", maxWidth: "380px" },
   loginInput: { width: "100%", boxSizing: "border-box", padding: "14px", borderRadius: "12px", border: "1px solid #334155", background: "#0f172a", color: "#fff", marginBottom: "14px", fontSize: "15px" },
   primaryBtn: { width: "100%", padding: "14px", borderRadius: "12px", border: "none", background: "linear-gradient(90deg, #0284c7, #38bdf8)", color: "#0f172a", fontWeight: 800, fontSize: "16px", cursor: "pointer" },
-  pageBg: { minHeight: "100vh", background: "#f1f5f9", color: "#0f172a", fontFamily: "system-ui, -apple-system, sans-serif" },
-  heroHeader: { background: "linear-gradient(135deg, #0f172a 0%, #0369a1 100%)", color: "#fff", padding: "28px 20px", boxShadow: "0 4px 20px rgba(0,0,0,0.1)" },
+  pageBg: { minHeight: "100vh", background: "#f1f5f9", color: "#0f172a", fontFamily: "system-ui, sans-serif" },
+  heroHeader: { background: "linear-gradient(135deg, #0f172a 0%, #0369a1 100%)", color: "#fff", padding: "28px 20px" },
   heroInner: { maxWidth: "1040px", margin: "0 auto" },
-  heroTag: { background: "rgba(255,255,255,0.15)", padding: "4px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: 700, letterSpacing: "0.5px" },
+  heroTag: { background: "rgba(255,255,255,0.15)", padding: "4px 10px", borderRadius: "20px", fontSize: "11px", fontWeight: 700 },
   userBadge: { background: "rgba(255,255,255,0.15)", padding: "6px 14px", borderRadius: "20px", fontSize: "13px", fontWeight: 600 },
   logoutBtn: { background: "rgba(239, 68, 68, 0.25)", border: "1px solid rgba(239, 68, 68, 0.4)", color: "#fff", padding: "6px 12px", borderRadius: "20px", fontSize: "12px", cursor: "pointer" },
   desktopNav: { display: "flex", gap: "10px", marginTop: "24px", borderTop: "1px solid rgba(255,255,255,0.15)", paddingTop: "18px" },
-  desktopNavBtn: { border: "none", padding: "10px 18px", borderRadius: "12px", fontSize: "14px", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: "8px", transition: "all 0.2s" },
+  desktopNavBtn: { border: "none", padding: "10px 18px", borderRadius: "12px", fontSize: "14px", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: "8px" },
   mainContainer: { maxWidth: "1040px", margin: "0 auto", padding: "24px 20px" },
   sectionTitle: { fontSize: "20px", fontWeight: 800, margin: "0 0 18px", color: "#0f172a" },
   card: { background: "#ffffff", padding: "20px", borderRadius: "18px", boxShadow: "0 4px 15px rgba(0,0,0,0.04)", border: "1px solid #e2e8f0" },
   tag: { background: "#e0f2fe", color: "#0369a1", fontSize: "12px", fontWeight: 700, padding: "4px 12px", borderRadius: "12px" },
-  codeBox: { background: "#f8fafc", border: "1px solid #e2e8f0", padding: "10px 14px", borderRadius: "10px", fontFamily: "monospace", fontSize: "15px", fontWeight: 700, color: "#0f172a", margin: "10px 0" },
+  codeBox: { background: "#f8fafc", border: "1px solid #e2e8f0", padding: "10px 14px", borderRadius: "10px", fontFamily: "monospace", fontSize: "15px", fontWeight: 700, margin: "10px 0" },
   timePill: { background: "#e0f2fe", color: "#0369a1", fontSize: "12px", fontWeight: 800, padding: "4px 8px", borderRadius: "8px", flexShrink: 0 },
-  input: { width: "100%", boxSizing: "border-box", padding: "12px", borderRadius: "10px", border: "1px solid #cbd5e1", marginBottom: "10px", fontSize: "14px", background: "#fff" },
-  smallBtn: { background: "#0284c7", color: "#fff", border: "none", borderRadius: "10px", padding: "0 18px", fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" },
+  input: { width: "100%", boxSizing: "border-box", padding: "12px", borderRadius: "10px", border: "1px solid #cbd5e1", marginBottom: "10px", fontSize: "14px" },
+  smallBtn: { background: "#0284c7", color: "#fff", border: "none", borderRadius: "10px", padding: "0 18px", fontWeight: 700, cursor: "pointer" },
   voteBtn: { background: "#e0f2fe", color: "#0369a1", border: "none", borderRadius: "10px", padding: "8px 14px", fontWeight: 800, fontSize: "13px", cursor: "pointer" },
-  mobileNav: { position: "fixed", bottom: 0, left: 0, right: 0, background: "#ffffff", borderTop: "1px solid #e2e8f0", display: "flex", justifyContent: "space-around", padding: "8px 4px", boxShadow: "0 -4px 12px rgba(0,0,0,0.05)" },
-  mobileNavBtn: { border: "none", padding: "6px 12px", borderRadius: "12px", fontSize: "11px", cursor: "pointer", flex: 1, maxWidth: "85px" },
+  mobileNav: { position: "fixed", bottom: 0, left: 0, right: 0, background: "#ffffff", borderTop: "1px solid #e2e8f0", display: "flex", justifyContent: "space-around", padding: "8px 4px" },
+  mobileNavBtn: { border: "none", padding: "6px 8px", borderRadius: "12px", fontSize: "11px", cursor: "pointer", flex: 1 },
 };
