@@ -33,7 +33,8 @@ export default function FamilyTripApp() {
   const [authError, setAuthError] = useState("");
   const [isDesktop, setIsDesktop] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<"tickets" | "schedule" | "ideas" | "chat">("tickets");
+    const [activeTab, setActiveTab] = useState<"tickets" | "travelers" | "schedule" | "ideas" | "chat">("tickets");
+  const [travelers, setTravelers] = useState<any[]>([]);
   const [tickets, setTickets] = useState<any[]>([]);
   const [ideas, setIdeas] = useState<any[]>([]);
   const [messages, setMessages] = useState<any[]>([]);
@@ -80,7 +81,10 @@ export default function FamilyTripApp() {
 
     const { data: mData } = await supabase.from("messages").select("*").order("created_at", { ascending: true });
     if (mData) setMessages(mData);
-  };
+      
+    const { data: trData } = await supabase.from("travelers").select("*").order("id");
+    if (trData) setTravelers(trData);
+};
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,11 +133,14 @@ export default function FamilyTripApp() {
     fetchAllData();
   };
 
-  const navItems = [
+    const navItems = [
     { id: "tickets", label: "Εισιτήρια & Διαμονή", icon: "🎟️" },
+    { id: "travelers", label: "Ταξιδιώτες", icon: "👥" },
     { id: "schedule", label: "Πρόγραμμα", icon: "📅" },
     { id: "ideas", label: "Ιδέες & Ψήφοι", icon: "💡" },
     { id: "chat", label: "Family Chat", icon: "💬" },
+  ];
+
   ];
 
   if (loading) {
@@ -231,6 +238,30 @@ export default function FamilyTripApp() {
                   <h3 style={{ margin: "6px 0", fontSize: "18px", color: "#0f172a" }}>{t.title}</h3>
                   <div style={styles.codeBox}>{t.code}</div>
                   <p style={{ margin: 0, fontSize: "14px", color: "#475569", lineHeight: 1.5 }}>{t.details}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+                {/* ΚΑΡΤΕΛΑ ΤΑΞΙΔΙΩΤΩΝ */}
+        {activeTab === "travelers" && (
+          <div>
+            <h2 style={styles.sectionTitle}>👥 Στοιχεία Ταξιδιωτών (Κράτηση ELQW4T)</h2>
+            <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: "16px" }}>
+              {travelers.map((tr) => (
+                <div key={tr.id} style={styles.card}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+                    <h3 style={{ margin: 0, fontSize: "18px", color: "#0f172a" }}>👤 {tr.full_name}</h3>
+                    <span style={styles.tag}>{tr.role_label}</span>
+                  </div>
+                  <div style={styles.codeBox}>eTicket: {tr.eticket_number}</div>
+                  <div style={{ fontSize: "13px", color: "#334155", lineHeight: 1.7, marginTop: "8px" }}>
+                    <div><strong>✈️ Θέση Μετάβασης:</strong> {tr.seat_outbound}</div>
+                    <div><strong>✈️ Θέση Επιστροφής:</strong> {tr.seat_return}</div>
+                    <div><strong>🧳 Αποσκευές:</strong> {tr.baggage_info}</div>
+                    <div><strong>🛂 Κατάσταση ESTA:</strong> {tr.esta_status}</div>
+                  </div>
                 </div>
               ))}
             </div>
