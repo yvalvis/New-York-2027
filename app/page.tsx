@@ -24,6 +24,8 @@ export default function FamilyTripApp() {
   const [extraSections, setExtraSections] = useState<any[]>([]);
   const [ideas, setIdeas] = useState<any[]>([]);
   const [messages, setMessages] = useState<any[]>([]);
+  const [settings, setSettings] = useState({ site_title: "New York Family Trip 2027", site_subtitle: "Κράτηση United Airlines: ELQW4T", date_badge: "🗽 22 – 29 ΜΑΪΟΥ 2027" });
+
 
   // Φόρμες γρήγορης προσθήκης μέσα από το site
   const [newTaskTitle, setNewTaskTitle] = useState("");
@@ -61,7 +63,10 @@ export default function FamilyTripApp() {
   const fetchAllData = async () => {
     if (!supabase) return;
     const [tRes, trRes, sRes, trnRes, tskRes, exRes, iRes, mRes] = await Promise.all([
-      supabase.from("tickets").select("*").order("id"),
+      supabase.from("tickets").select("*").order("id"), 
+      const { data: cfg } = await supabase.from("app_settings").select("*").eq("id", 1).single();
+if (cfg) setSettings(cfg);
+
       supabase.from("travelers").select("*").order("id"),
       supabase.from("schedule").select("*").order("sort_order").order("id"),
       supabase.from("transit").select("*").order("id"),
@@ -178,9 +183,10 @@ export default function FamilyTripApp() {
         <div style={styles.heroInner}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
             <div>
-              <span style={styles.heroTag}>🗽 22 – 29 ΜΑΪΟΥ 2027</span>
-              <h1 style={{ margin: "6px 0 2px", fontSize: isDesktop ? "30px" : "22px", fontWeight: 800 }}>New York & Hoboken 2027</h1>
-              <p style={{ margin: 0, fontSize: "13px", opacity: 0.9 }}>Κράτηση United Airlines: ELQW4T</p>
+                            <span style={styles.heroTag}>{settings.date_badge}</span>
+              <h1 style={{ margin: "6px 0 2px", fontSize: isDesktop ? "30px" : "22px", fontWeight: 800 }}>{settings.site_title}</h1>
+              <p style={{ margin: 0, fontSize: "13px", opacity: 0.9 }}>{settings.site_subtitle}</p>
+
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
               <span style={styles.userBadge}>👤 {userName}</span>
