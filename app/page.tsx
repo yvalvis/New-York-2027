@@ -37,6 +37,22 @@ export default function FamilyTripApp() {
 
   const userName = session?.user?.email ? session.user.email.split("@") : "Μέλος";
 
+const [countdown, setCountdown] = useState({ days: 0, hours: 0, mins: 0, secs: 0 });
+
+useEffect(() => {
+  const target = new Date("2027-05-22T10:25:00+03:00").getTime();
+  const timer = setInterval(() => {
+    const diff = Math.max(0, target - Date.now());
+    setCountdown({
+      days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+      hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+      mins: Math.floor((diff / 1000 / 60) % 60),
+      secs: Math.floor((diff / 1000) % 60),
+    });
+  }, 1000);
+  return () => clearInterval(timer);
+}, []);
+  
   useEffect(() => {
     const checkScreen = () => setIsDesktop(window.innerWidth >= 768);
     checkScreen();
@@ -163,20 +179,50 @@ export default function FamilyTripApp() {
   if (loading) return <div style={styles.loginScreen}>Φόρτωση...</div>;
 
   if (!session) {
-    return (
-      <div style={styles.loginScreen}>
-        <form onSubmit={handleLogin} style={styles.loginCard}>
-          <div style={{ fontSize: "36px", textAlign: "center", marginBottom: "8px" }}>🗽</div>
-          <h1 style={{ margin: "0 0 6px", fontSize: "26px", textAlign: "center", fontWeight: 800 }}>New York 2027</h1>
-          <p style={{ margin: "0 0 24px", fontSize: "14px", color: "#94a3b8", textAlign: "center" }}>Οικογενειακός Οδηγός & Κρατήσεις</p>
-          {authError && <div style={{ background: "rgba(220,38,38,0.2)", border: "1px solid #ef4444", color: "#fecaca", padding: "10px", borderRadius: "10px", fontSize: "13px", marginBottom: "14px", textAlign: "center" }}>{authError}</div>}
+  return (
+    <div style={{ minHeight: "100vh", backgroundImage: "linear-gradient(rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.88)), url('https://unsplash.com')", backgroundSize: "cover", backgroundPosition: "center", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px", fontFamily: "system-ui, sans-serif" }}>
+      <div style={{ maxWidth: "1000px", width: "100%", display: "flex", flexWrap: "wrap", gap: "40px", alignItems: "center", justifyContent: "space-between" }}>
+        {/* Αριστερά: Τίτλος, Badges & Live Countdown */}
+        <div style={{ flex: "1 1 420px" }}>
+          <span style={{ background: "rgba(56, 189, 248, 0.2)", border: "1px solid rgba(56, 189, 248, 0.4)", color: "#7dd3fc", padding: "6px 14px", borderRadius: "20px", fontSize: "12px", fontWeight: 700 }}>
+            🗽 22 – 29 ΜΑΪΟΥ 2027 • UNITED AIRLINES
+          </span>
+          <h1 style={{ fontSize: "42px", fontWeight: 900, margin: "16px 0 12px", lineHeight: 1.1 }}>
+            {settings.site_title}
+          </h1>
+          <p style={{ fontSize: "16px", color: "#cbd5e1", margin: "0 0 24px", lineHeight: 1.5 }}>
+            Αθήνα (ATH) ✈️ Νέα Υόρκη (EWR) • 5 Ταξιδιώτες • 8 Ημέρες. Όλα τα εισιτήρια, το πρόγραμμα και οι ιδέες μας σε ένα μέρος.
+          </p>
+          {/* Countdown Boxes */}
+          <div style={{ display: "flex", gap: "12px" }}>
+            {[
+              { val: countdown.days, label: "ΗΜΕΡΕΣ" },
+              { val: countdown.hours, label: "ΩΡΕΣ" },
+              { val: countdown.mins, label: "ΛΕΠΤΑ" },
+              { val: countdown.secs, label: "ΔΕΥΤ." },
+            ].map((b) => (
+              <div key={b.label} style={{ background: "rgba(15, 23, 42, 0.65)", backdropFilter: "blur(8px)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: "14px", padding: "12px 16px", textAlign: "center", minWidth: "65px" }}>
+                <div style={{ fontSize: "24px", fontWeight: 800, color: "#38bdf8" }}>{b.val}</div>
+                <div style={{ fontSize: "10px", fontWeight: 700, color: "#94a3b8", marginTop: "2px" }}>{b.label}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Δεξιά: Glassmorphism Κάρτα Εισόδου */}
+        <form onSubmit={handleLogin} style={{ flex: "1 1 320px", maxWidth: "380px", background: "rgba(30, 41, 59, 0.75)", backdropFilter: "blur(16px)", padding: "32px", borderRadius: "24px", border: "1px solid rgba(255,255,255,0.15)", boxShadow: "0 20px 40px rgba(0,0,0,0.4)" }}>
+          <h2 style={{ margin: "0 0 6px", fontSize: "22px", fontWeight: 800 }}>Είσοδος Οικογένειας</h2>
+          <p style={{ margin: "0 0 20px", fontSize: "13px", color: "#94a3b8" }}>Συνδέσου για να δεις τις κρατήσεις</p>
+          {authError && <div style={{ background: "rgba(220,38,38,0.25)", border: "1px solid #ef4444", color: "#fecaca", padding: "10px", borderRadius: "10px", fontSize: "13px", marginBottom: "14px" }}>{authError}</div>}
           <input type="email" placeholder="Email" required value={email} onChange={(e) => setEmail(e.target.value)} style={styles.loginInput} />
           <input type="password" placeholder="Κωδικός πρόσβασης" required value={password} onChange={(e) => setPassword(e.target.value)} style={styles.loginInput} />
-          <button type="submit" style={styles.primaryBtn}>Είσοδος</button>
+          <button type="submit" style={styles.primaryBtn}>Σύνδεση στο Ταξίδι →</button>
         </form>
       </div>
-    );
-  }
+    </div>
+  );
+}
+
   return (
     <div style={styles.pageBg}>
       <header style={styles.heroHeader}>
