@@ -111,6 +111,15 @@ export default function FamilyTripApp() {
   const [dataError, setDataError] = useState('');
   const [copiedEticketId, setCopiedEticketId] = useState<number | null>(null);
 
+  const [showAddTicketForm, setShowAddTicketForm] = useState(false);
+  const [newTicketCategory, setNewTicketCategory] = useState('Πτήση');
+  const [newTicketDateInfo, setNewTicketDateInfo] = useState('');
+  const [newTicketTitle, setNewTicketTitle] = useState('');
+  const [newTicketCode, setNewTicketCode] = useState('');
+  const [newTicketDetails, setNewTicketDetails] = useState('');
+  const [ticketError, setTicketError] = useState('');
+  const [isSavingTicket, setIsSavingTicket] = useState(false);
+
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskDue, setNewTaskDue] = useState('');
   const [newIdeaTitle, setNewIdeaTitle] = useState('');
@@ -290,6 +299,44 @@ export default function FamilyTripApp() {
     setTasks([]);
     setIdeas([]);
     setMessages([]);
+  };
+
+  const handleAddTicket = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTicketTitle.trim() || !supabase || !session) return;
+    setTicketError('');
+    setIsSavingTicket(true);
+
+    try {
+      const { error } = await supabase.from('tickets').insert([
+        {
+          category: newTicketCategory.trim() || 'Εισιτήριο',
+          date_info: newTicketDateInfo.trim() || 'Μάιος 2027',
+          title: newTicketTitle.trim(),
+          code: newTicketCode.trim(),
+          details: newTicketDetails.trim(),
+        },
+      ]);
+
+      if (error) {
+        setTicketError(
+          'Δεν ήταν δυνατή η αποθήκευση του εισιτηρίου. Έλεγξε τα δικαιώματα (RLS) στον πίνακα tickets.'
+        );
+        return;
+      }
+
+      setNewTicketCategory('Πτήση');
+      setNewTicketDateInfo('');
+      setNewTicketTitle('');
+      setNewTicketCode('');
+      setNewTicketDetails('');
+      setShowAddTicketForm(false);
+      await fetchAllData();
+    } catch {
+      setTicketError('Παρουσιάστηκε σφάλμα κατά την αποθήκευση.');
+    } finally {
+      setIsSavingTicket(false);
+    }
   };
 
   const handleAddTask = async (e: React.FormEvent) => {
@@ -665,10 +712,123 @@ export default function FamilyTripApp() {
                   Εισιτήρια & Κρατήσεις
                 </h2>
               </div>
-              <span className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-600 shadow-sm">
-                {tickets.length} καταχωρήσεις
-              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-600 shadow-sm">
+                  {tickets.length} καταχωρήσεις
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAddTicketForm((prev) => !prev);
+                    setTicketError('');
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#09111e] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.98]"
+                >
+                  <PlusIcon className="h-3.5 w-3.5 text-amber-300" />
+                  <span>{showAddTicketForm ? 'Κλείσιμο' : 'Νέο Εισιτήριο'}</span>
+                </button>
+              </div>
             </div>
+
+            {showAddTicketForm && (
+              <form
+                onSubmit={handleAddTicket}
+                className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-[0_14px_35px_-12px_rgba(15,23,42,0.12)] sm:p-6"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-700">
+                      Ξεχωριστή Κράτηση
+                    </div>
+                    <h3 className="mt-0.5 text-lg font-extrabold text-slate-900">
+                      Προσθήκη Εισιτηρίου
+                    </h3>
+                  </div>
+                </div>
+
+                {ticketError && (
+                  <div className="mt-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
+                    {ticketError}
+                  </div>
+                )}
+
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {[
+                    'Πτήση',
+                    'Ξενοδοχείο',
+                    'Αξιοθέατο',
+                    'Broadway / Event',
+                    'Μεταφορά',
+                    'Άλλο',
+                  ].map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setNewTicketCategory(cat)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                        newTicketCategory === cat
+                          ? 'bg-[#09111e] text-amber-300 shadow-sm'
+                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Τίτλος (π.χ. Ξεχωριστή Πτήση / Top of the Rock)..."
+                    value={newTicketTitle}
+                    onChange={(e) => setNewTicketTitle(e.target.value)}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white sm:col-span-2"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Ημερομηνία / Ώρα (π.χ. 24 Μαΐου 2027 • 19:00)"
+                    value={newTicketDateInfo}
+                    onChange={(e) => setNewTicketDateInfo(e.target.value)}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Κωδικός Κράτησης / Ref (προαιρετικό)"
+                    value={newTicketCode}
+                    onChange={(e) => setNewTicketCode(e.target.value)}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-base text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
+                  />
+                  <textarea
+                    rows={3}
+                    placeholder="Λεπτομέρειες (επιβάτης, πτήση, θέσεις, σημειώσεις)..."
+                    value={newTicketDetails}
+                    onChange={(e) => setNewTicketDetails(e.target.value)}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white sm:col-span-2"
+                  />
+                </div>
+
+                <div className="mt-4 flex flex-wrap justify-end gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddTicketForm(false)}
+                    className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+                  >
+                    Ακύρωση
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingTicket}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#09111e] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-60"
+                  >
+                    <PlusIcon className="h-4 w-4 text-amber-300" />
+                    <span>
+                      {isSavingTicket ? 'Αποθήκευση...' : 'Αποθήκευση Εισιτηρίου'}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            )}
 
             {tickets.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white/80 p-10 text-center text-sm text-slate-500">
