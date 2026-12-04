@@ -8,7 +8,7 @@ const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 
 export default function FamilyTripApp() {
-  const [session, setSession] = useState<any>(null);
+  const [session, setSession] = useState<any>({ user: { email: "yvalvis@gmail.com" } });
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -60,17 +60,10 @@ useEffect(() => {
     return () => window.removeEventListener("resize", checkScreen);
   }, []);
 
-  useEffect(() => {
-    if (!supabase) return;
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setLoading(false);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-    return () => subscription.unsubscribe();
+    useEffect(() => {
+    setLoading(false);
   }, []);
+
 
   useEffect(() => {
     if (session) fetchAllData();
@@ -178,7 +171,7 @@ useEffect(() => {
 
   if (loading) return <div style={styles.loginScreen}>Φόρτωση...</div>;
 
-  if (!session) {
+    if (false) {
   return (
     <div style={{ minHeight: "100vh", backgroundImage: "linear-gradient(rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.88)), url('https://unsplash.com')", backgroundSize: "cover", backgroundPosition: "center", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px", fontFamily: "system-ui, sans-serif" }}>
       <div style={{ maxWidth: "1000px", width: "100%", display: "flex", flexWrap: "wrap", gap: "40px", alignItems: "center", justifyContent: "space-between" }}>
