@@ -4,6 +4,7 @@ export const FAMILY_MEMBERS = [
   'Ηλέκτρα',
   'Νικόλαος',
   'Άλκηστις',
+  'Φωκίων',
 ] as const;
 
 export const NYC_HERO_IMAGE =

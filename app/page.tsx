@@ -120,6 +120,17 @@ export default function FamilyTripApp() {
   const [ticketError, setTicketError] = useState('');
   const [isSavingTicket, setIsSavingTicket] = useState(false);
 
+  const [showAddTravelerForm, setShowAddTravelerForm] = useState(false);
+  const [newTravelerName, setNewTravelerName] = useState('');
+  const [newTravelerRole, setNewTravelerRole] = useState('');
+  const [newTravelerEticket, setNewTravelerEticket] = useState('');
+  const [newTravelerOutbound, setNewTravelerOutbound] = useState('');
+  const [newTravelerReturn, setNewTravelerReturn] = useState('');
+  const [newTravelerBaggage, setNewTravelerBaggage] = useState('');
+  const [newTravelerEsta, setNewTravelerEsta] = useState('');
+  const [travelerError, setTravelerError] = useState('');
+  const [isSavingTraveler, setIsSavingTraveler] = useState(false);
+
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [newTaskDue, setNewTaskDue] = useState('');
   const [newIdeaTitle, setNewIdeaTitle] = useState('');
@@ -336,6 +347,48 @@ export default function FamilyTripApp() {
       setTicketError('Παρουσιάστηκε σφάλμα κατά την αποθήκευση.');
     } finally {
       setIsSavingTicket(false);
+    }
+  };
+
+  const handleAddTraveler = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTravelerName.trim() || !supabase || !session) return;
+    setTravelerError('');
+    setIsSavingTraveler(true);
+
+    try {
+      const { error } = await supabase.from('travelers').insert([
+        {
+          full_name: newTravelerName.trim(),
+          role_label: newTravelerRole.trim() || 'Ταξιδιώτης',
+          eticket_number: newTravelerEticket.trim() || '—',
+          seat_outbound: newTravelerOutbound.trim() || '—',
+          seat_return: newTravelerReturn.trim() || '—',
+          baggage_info: newTravelerBaggage.trim() || '—',
+          esta_status: newTravelerEsta.trim() || 'Εκκρεμεί έλεγχος',
+        },
+      ]);
+
+      if (error) {
+        setTravelerError(
+          'Δεν ήταν δυνατή η αποθήκευση. Έλεγξε τα δικαιώματα (RLS) στον πίνακα travelers.'
+        );
+        return;
+      }
+
+      setNewTravelerName('');
+      setNewTravelerRole('');
+      setNewTravelerEticket('');
+      setNewTravelerOutbound('');
+      setNewTravelerReturn('');
+      setNewTravelerBaggage('');
+      setNewTravelerEsta('');
+      setShowAddTravelerForm(false);
+      await fetchAllData();
+    } catch {
+      setTravelerError('Παρουσιάστηκε σφάλμα κατά την αποθήκευση.');
+    } finally {
+      setIsSavingTraveler(false);
     }
   };
 
@@ -624,7 +677,7 @@ export default function FamilyTripApp() {
               {/* Trip Highlight Chips */}
               <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-slate-200">
                 <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 backdrop-blur-sm">
-                  5 Ταξιδιώτες
+                  {travelers.length || 6} Ταξιδιώτες
                 </span>
                 <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 backdrop-blur-sm">
                   8 Ημέρες στο Manhattan
@@ -897,10 +950,118 @@ export default function FamilyTripApp() {
                   Ταξιδιώτες Οικογένειας
                 </h2>
               </div>
-              <span className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-600 shadow-sm">
-                {travelers.length} επιβάτες
-              </span>
+              <div className="flex items-center gap-2.5">
+                <span className="rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-600 shadow-sm">
+                  {travelers.length} επιβάτες
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAddTravelerForm((prev) => !prev);
+                    setTravelerError('');
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#09111e] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.98]"
+                >
+                  <PlusIcon className="h-3.5 w-3.5 text-amber-300" />
+                  <span>{showAddTravelerForm ? 'Κλείσιμο' : 'Νέος Ταξιδιώτης'}</span>
+                </button>
+              </div>
             </div>
+
+            {showAddTravelerForm && (
+              <form
+                onSubmit={handleAddTraveler}
+                className="rounded-3xl border border-slate-200/90 bg-white p-5 shadow-[0_14px_35px_-12px_rgba(15,23,42,0.12)] sm:p-6"
+              >
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-amber-700">
+                    Νέο Μέλος
+                  </div>
+                  <h3 className="mt-0.5 text-lg font-extrabold text-slate-900">
+                    Προσθήκη Ταξιδιώτη
+                  </h3>
+                </div>
+
+                {travelerError && (
+                  <div className="mt-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
+                    {travelerError}
+                  </div>
+                )}
+
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Ονοματεπώνυμο (π.χ. Φωκίων Βαλβής)"
+                    value={newTravelerName}
+                    onChange={(e) => setNewTravelerName(e.target.value)}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Ρόλος / Ετικέτα (π.χ. Οικογένεια)"
+                    value={newTravelerRole}
+                    onChange={(e) => setNewTravelerRole(e.target.value)}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
+                  />
+                  <input
+                    type="text"
+                    placeholder="eTicket / Κράτηση (π.χ. EFMMSZ)"
+                    value={newTravelerEticket}
+                    onChange={(e) => setNewTravelerEticket(e.target.value)}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-base text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
+                  />
+                  <input
+                    type="text"
+                    placeholder="ESTA (π.χ. Approved / Εκκρεμεί)"
+                    value={newTravelerEsta}
+                    onChange={(e) => setNewTravelerEsta(e.target.value)}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Μετάβαση (π.χ. AA 1625 AMS→JFK • Economy)"
+                    value={newTravelerOutbound}
+                    onChange={(e) => setNewTravelerOutbound(e.target.value)}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Επιστροφή (π.χ. AA 1624 JFK→AMS • Economy)"
+                    value={newTravelerReturn}
+                    onChange={(e) => setNewTravelerReturn(e.target.value)}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Αποσκευές (π.χ. Economy (B))"
+                    value={newTravelerBaggage}
+                    onChange={(e) => setNewTravelerBaggage(e.target.value)}
+                    className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-base text-slate-900 outline-none transition focus:border-slate-900 focus:bg-white sm:col-span-2"
+                  />
+                </div>
+
+                <div className="mt-4 flex flex-wrap justify-end gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddTravelerForm(false)}
+                    className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50"
+                  >
+                    Ακύρωση
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSavingTraveler}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#09111e] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-slate-800 disabled:opacity-60"
+                  >
+                    <PlusIcon className="h-4 w-4 text-amber-300" />
+                    <span>
+                      {isSavingTraveler ? 'Αποθήκευση...' : 'Αποθήκευση Ταξιδιώτη'}
+                    </span>
+                  </button>
+                </div>
+              </form>
+            )}
 
             {travelers.length === 0 ? (
               <div className="rounded-3xl border border-dashed border-slate-300 bg-white/80 p-10 text-center text-sm text-slate-500">

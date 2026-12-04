@@ -64,7 +64,7 @@ export function LoginScreen({
           </h1>
 
           <p className="mt-3.5 text-sm leading-relaxed text-slate-200/90 sm:text-base">
-            Αθήνα (ATH) <span className="mx-1 text-amber-300">✈</span> Νέα Υόρκη (EWR) • 5 Ταξιδιώτες • 8 Ημέρες στο Manhattan.
+            Αθήνα (ATH) <span className="mx-1 text-amber-300">✈</span> Νέα Υόρκη (EWR) • 6 Ταξιδιώτες • 8 Ημέρες στο Manhattan.
             Όλα τα εισιτήρια, το ημερήσιο πρόγραμμα, οι μετακινήσεις και οι ιδέες μας σε έναν ιδιωτικό χώρο.
           </p>
 
