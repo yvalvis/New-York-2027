@@ -12,13 +12,47 @@ interface BoardingPassCardProps {
   ticket: Ticket;
 }
 
+const KNOWN_AIRPORTS = new Set([
+  'ATH',
+  'EWR',
+  'JFK',
+  'LGA',
+  'AMS',
+  'LHR',
+  'LGW',
+  'CDG',
+  'FRA',
+  'MUC',
+  'ZRH',
+  'FCO',
+  'MXP',
+  'IST',
+  'SKG',
+  'ORD',
+  'BOS',
+  'IAD',
+]);
+
+function extractRoutePair(text: string): [string, string] | null {
+  const matches = text.toUpperCase().match(/\b[A-Z]{3}\b/g) || [];
+  const distinct: string[] = [];
+  for (const code of matches) {
+    if (KNOWN_AIRPORTS.has(code) && !distinct.includes(code)) {
+      distinct.push(code);
+      if (distinct.length === 2) return [distinct[0], distinct[1]];
+    }
+  }
+  return null;
+}
+
 export function BoardingPassCard({ ticket }: BoardingPassCardProps) {
   const [copied, setCopied] = useState(false);
 
-  const isFlight =
-    /flight|πτήση|air|united|ath|ewr|jfk/i.test(
-      `${ticket.category} ${ticket.title}`
-    );
+  const combinedText = `${ticket.category} ${ticket.title} ${ticket.details}`;
+  const isFlight = /flight|πτήση|air|united|american|ath|ewr|jfk|ams|\baa\s*\d+/i.test(
+    combinedText
+  );
+  const routePair = isFlight ? extractRoutePair(combinedText) : null;
 
   const handleCopyCode = async () => {
     if (!ticket.code) return;
@@ -64,11 +98,11 @@ export function BoardingPassCard({ ticket }: BoardingPassCardProps) {
             </h3>
           </div>
 
-          {isFlight && (
+          {routePair && (
             <div className="hidden items-center gap-1.5 rounded-xl bg-sky-50 px-2.5 py-1 text-xs font-bold text-sky-700 sm:inline-flex">
-              <span>ATH</span>
+              <span>{routePair[0]}</span>
               <span className="text-sky-400">••✈••</span>
-              <span>EWR</span>
+              <span>{routePair[1]}</span>
             </div>
           )}
         </div>
