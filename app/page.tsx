@@ -9,6 +9,10 @@ const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
 
 export default function FamilyTripApp() {
+  const [session, setSession] = useState<any>(null);
+const [email, setEmail] = useState("");
+const [password, setPassword] = useState("");
+const [authError, setAuthError] = useState("");
   const [isDesktop, setIsDesktop] = useState(true);
   const [activeTab, setActiveTab] = useState<"tickets" | "travelers" | "schedule" | "transit" | "tasks" | "ideas" | "chat">("tickets");
   const [settings, setSettings] = useState({ site_title: "New York Family Trip 2027", site_subtitle: "United Airlines • Κράτηση ELQW4T", date_badge: "🗽 22 – 29 ΜΑΪΟΥ 2027" });
@@ -45,6 +49,10 @@ export default function FamilyTripApp() {
     };
     updateClock();
     const timer = setInterval(updateClock, 30000);
+    supabase?.auth.getSession().then(({ data: { session } }) => {
+  setSession(session);
+  if (session) fetchAllData();
+});
     fetchAllData();
 
     return () => {
@@ -131,6 +139,35 @@ export default function FamilyTripApp() {
     return acc;
   }, {});
 
+const handleLogin = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setAuthError("");
+  if (!supabase) return;
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) setAuthError("Λάθος email ή κωδικός πρόσβασης.");
+  else if (data.session) {
+    setSession(data.session);
+    fetchAllData();
+  }
+};
+
+if (!session) {
+  return (
+    <div style={{ ...theme.hero, minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <form onSubmit={handleLogin} style={{ background: "rgba(15, 23, 42, 0.85)", backdropFilter: "blur(16px)", padding: "36px", borderRadius: "24px", border: "1px solid rgba(255,255,255,0.15)", width: "100%", maxWidth: "380px", color: "#fff" }}>
+        <span style={theme.pillBadge}>{settings.date_badge}</span>
+        <h1 style={{ fontSize: "26px", fontWeight: 900, margin: "14px 0 6px" }}>{settings.site_title}</h1>
+        <p style={{ fontSize: "13px", color: "#94a3b8", margin: "0 0 20px" }}>Συνδέσου για να δεις τις κρατήσεις της οικογένειας</p>
+        {authError && <div style={{ background: "rgba(239,68,68,0.2)", border: "1px solid #ef4444", color: "#fecaca", padding: "10px", borderRadius: "10px", fontSize: "13px", marginBottom: "14px" }}>{authError}</div>}
+        <input type="email" placeholder="Email" required value={email} onChange={(e) => setEmail(e.target.value)} style={{ ...theme.input, marginBottom: "12px", background: "#0f172a", color: "#fff", borderColor: "#334155" }} />
+        <input type="password" placeholder="Κωδικός πρόσβασης" required value={password} onChange={(e) => setPassword(e.target.value)} style={{ ...theme.input, marginBottom: "16px", background: "#0f172a", color: "#fff", borderColor: "#334155" }} />
+        <button type="submit" style={{ ...theme.primaryBtn, width: "100%" }}>Σύνδεση →</button>
+      </form>
+    </div>
+  );
+}
+
+  
   return (
     <div style={theme.page}>
       <header style={theme.hero}>
