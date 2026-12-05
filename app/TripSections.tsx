@@ -62,7 +62,7 @@ export function AccommodationTab({ accommodation }: any) {
           {acc.notes && <p style={{ fontSize: "14px", color: "#334155", margin: "0 0 16px" }}>{acc.notes}</p>}
         <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginTop: "8px" }}>
   <a
-    href="https://google.com"
+    href="https://google.com/maps/place/103+Garden+St,+Hoboken,+NJ+07030"
     target="_blank"
     rel="noopener noreferrer"
     style={{ ...theme.primaryBtn, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "8px" }}
@@ -70,7 +70,7 @@ export function AccommodationTab({ accommodation }: any) {
     📍 Άνοιγμα τοποθεσίας στο Google Maps ↗
   </a>
   <a
-    href="https://google.com"
+    href="https://google.com/maps/dir/103+Garden+St,+Hoboken,+NJ+07030/Hoboken+Terminal,+Hoboken,+NJ"
     target="_blank"
     rel="noopener noreferrer"
     style={{ background: "#0f172a", color: "#fff", textDecoration: "none", padding: "13px 20px", borderRadius: "12px", fontSize: "14px", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "8px" }}
