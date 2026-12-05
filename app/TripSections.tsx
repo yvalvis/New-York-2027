@@ -120,7 +120,7 @@ export function RestaurantsTab({ restaurants, supabase, onRefresh, isDesktop }: 
   );
 }
 
-export function ScheduleTab({ schedule, ideas, restaurants, supabase, onRefresh, isDesktop }: any) {
+export function ScheduleTab({ schedule = [], ideas = [], restaurants = [], supabase, onRefresh, isDesktop }: any) {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [editingSlot, setEditingSlot] = useState<string | null>(null);
   const [activity, setActivity] = useState("");
