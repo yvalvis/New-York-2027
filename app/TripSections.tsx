@@ -60,9 +60,9 @@ export function AccommodationTab({ accommodation }: any) {
             {acc.wifi_details && <div><strong>📶 Wi-Fi:</strong> {acc.wifi_details}</div>}
           </div>
           {acc.notes && <p style={{ fontSize: "14px", color: "#334155", margin: "0 0 16px" }}>{acc.notes}</p>}
-         <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginTop: "8px" }}>
+        <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", marginTop: "8px" }}>
   <a
-    href={`https://google.com{encodeURIComponent(acc.address)}`}
+    href="https://google.com"
     target="_blank"
     rel="noopener noreferrer"
     style={{ ...theme.primaryBtn, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "8px" }}
@@ -70,7 +70,7 @@ export function AccommodationTab({ accommodation }: any) {
     📍 Άνοιγμα τοποθεσίας στο Google Maps ↗
   </a>
   <a
-    href={`https://google.com{encodeURIComponent(acc.address)}&destination=Hoboken+Terminal,+NJ`}
+    href="https://google.com"
     target="_blank"
     rel="noopener noreferrer"
     style={{ background: "#0f172a", color: "#fff", textDecoration: "none", padding: "13px 20px", borderRadius: "12px", fontSize: "14px", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "8px" }}
@@ -78,6 +78,7 @@ export function AccommodationTab({ accommodation }: any) {
     🚇 Διαδρομή προς σταθμό Hoboken (PATH / Ferry) ↗
   </a>
 </div>
+
 
         </div>
       ))}
