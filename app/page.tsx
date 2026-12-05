@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { theme } from "./styles";
-import { TravelersTab, AccommodationTab, ScheduleTab } from "./TripSections";
+import { TravelersTab, AccommodationTab, ScheduleTab, RestaurantsTab } from "./TripSections";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
@@ -11,10 +11,12 @@ const supabase = supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabase
 
 export default function FamilyTripApp() {
   const [session, setSession] = useState<any>(null);
-  const [email, setEmail] = useState("");
+  const [selectedUser, setSelectedUser] = useState("dalevizou");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [isDesktop, setIsDesktop] = useState(true);
+
+  const familyUsers = ["dalevizou", "avalvi", "nvalvis", "fvalvis", "ialevizou", "yvalvis"];
 
   const [activeTab, setActiveTab] = useState("tickets");
   const [settings, setSettings] = useState({ site_title: "New York Family Trip 2027", site_subtitle: "United Airlines • Κράτηση ELQW4T", date_badge: "🗽 22 – 29 ΜΑΪΟΥ 2027" });
@@ -24,6 +26,7 @@ export default function FamilyTripApp() {
   const [travelers, setTravelers] = useState<any[]>([]);
   const [accommodation, setAccommodation] = useState<any[]>([]);
   const [schedule, setSchedule] = useState<any[]>([]);
+  const [restaurants, setRestaurants] = useState<any[]>([]);
   const [transit, setTransit] = useState<any[]>([]);
   const [tasks, setTasks] = useState<any[]>([]);
   const [ideas, setIdeas] = useState<any[]>([]);
@@ -62,11 +65,12 @@ export default function FamilyTripApp() {
     const { data: cfg } = await supabase.from("app_settings").select("*").eq("id", 1).single();
     if (cfg) setSettings(cfg);
 
-    const [tRes, trRes, accRes, sRes, trnRes, tskRes, iRes, mRes] = await Promise.all([
+    const [tRes, trRes, accRes, sRes, restRes, trnRes, tskRes, iRes, mRes] = await Promise.all([
       supabase.from("tickets").select("*").order("id"),
       supabase.from("travelers").select("*").order("id"),
       supabase.from("accommodation").select("*").order("id"),
       supabase.from("schedule").select("*").order("sort_order").order("id"),
+      supabase.from("restaurants").select("*").order("id"),
       supabase.from("transit").select("*").order("id"),
       supabase.from("tasks").select("*").order("is_done").order("id"),
       supabase.from("ideas").select("*").order("votes", { ascending: false }),
@@ -77,6 +81,7 @@ export default function FamilyTripApp() {
     if (trRes.data) setTravelers(trRes.data);
     if (accRes.data) setAccommodation(accRes.data);
     if (sRes.data) setSchedule(sRes.data);
+    if (restRes.data) setRestaurants(restRes.data);
     if (trnRes.data) setTransit(trnRes.data);
     if (tskRes.data) setTasks(tskRes.data);
     if (iRes.data) setIdeas(iRes.data);
@@ -87,23 +92,66 @@ export default function FamilyTripApp() {
     e.preventDefault();
     setAuthError("");
     if (!supabase) return;
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) setAuthError("Λάθος email ή κωδικός.");
-    else if (data.session) { setSession(data.session); fetchAllData(); }
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: `${selectedUser}@ny2027.app`,
+      password,
+    });
+    if (error) setAuthError("Λάθος κωδικός πρόσβασης.");
+    else if (data.session) {
+      setSession(data.session);
+      fetchAllData();
+    }
   };
 
   if (!session) {
     return (
       <div style={{ ...theme.hero, minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <form onSubmit={handleLogin} style={{ background: "rgba(15,23,42,0.88)", backdropFilter: "blur(16px)", padding: "36px", borderRadius: "24px", border: "1px solid rgba(255,255,255,0.15)", width: "100%", maxWidth: "380px", color: "#fff" }}>
-          <span style={theme.pillBadge}>{settings.date_badge}</span>
-          <h1 style={{ fontSize: "26px", fontWeight: 900, margin: "14px 0 6px" }}>{settings.site_title}</h1>
-          <p style={{ fontSize: "13px", color: "#94a3b8", margin: "0 0 20px" }}>Συνδέσου για να δεις τις κρατήσεις της οικογένειας</p>
-          {authError && <div style={{ background: "rgba(239,68,68,0.2)", border: "1px solid #ef4444", color: "#fecaca", padding: "10px", borderRadius: "10px", fontSize: "13px", marginBottom: "14px" }}>{authError}</div>}
-          <input type="email" placeholder="Email" required value={email} onChange={(e) => setEmail(e.target.value)} style={{ ...theme.input, marginBottom: "12px", background: "#0f172a", color: "#fff", borderColor: "#334155" }} />
-          <input type="password" placeholder="Κωδικός" required value={password} onChange={(e) => setPassword(e.target.value)} style={{ ...theme.input, marginBottom: "16px", background: "#0f172a", color: "#fff", borderColor: "#334155" }} />
-          <button type="submit" style={{ ...theme.primaryBtn, width: "100%" }}>Σύνδεση →</button>
-        </form>
+        <div style={{ maxWidth: "960px", width: "100%", display: "flex", flexWrap: "wrap", gap: "36px", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ flex: "1 1 380px" }}>
+            <span style={theme.pillBadge}>{settings.date_badge}</span>
+            <h1 style={{ fontSize: isDesktop ? "44px" : "30px", fontWeight: 900, margin: "16px 0 10px", lineHeight: 1.1 }}>{settings.site_title}</h1>
+            <p style={{ fontSize: "15px", color: "#cbd5e1", margin: "0 0 22px" }}>{settings.site_subtitle} • Αθήνα (ATH) → Νέα Υόρκη (EWR)</p>
+            <div style={theme.countdownRow}>
+              {[{ val: countdown.days, label: "ΗΜΕΡΕΣ" }, { val: countdown.hours, label: "ΩΡΕΣ" }, { val: countdown.mins, label: "ΛΕΠΤΑ" }].map((c) => (
+                <div key={c.label} style={theme.countdownBox}>
+                  <div style={{ fontSize: "24px", fontWeight: 800, color: "#38bdf8" }}>{c.val}</div>
+                  <div style={{ fontSize: "10px", fontWeight: 700, color: "#94a3b8" }}>{c.label}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <form onSubmit={handleLogin} style={{ flex: "1 1 320px", maxWidth: "400px", background: "rgba(15,23,42,0.88)", backdropFilter: "blur(16px)", padding: "32px", borderRadius: "24px", border: "1px solid rgba(255,255,255,0.15)", color: "#fff" }}>
+            <h2 style={{ fontSize: "22px", fontWeight: 800, margin: "0 0 6px" }}>Είσοδος Οικογένειας</h2>
+            <p style={{ fontSize: "13px", color: "#94a3b8", margin: "0 0 18px" }}>Επίλεξε το όνομά σου και βάλε τον κωδικό</p>
+            {authError && <div style={{ background: "rgba(239,68,68,0.2)", border: "1px solid #ef4444", color: "#fecaca", padding: "10px", borderRadius: "10px", fontSize: "13px", marginBottom: "14px" }}>{authError}</div>}
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "8px", marginBottom: "16px" }}>
+              {familyUsers.map((u) => (
+                <button
+                  type="button"
+                  key={u}
+                  onClick={() => setSelectedUser(u)}
+                  style={{
+                    padding: "10px",
+                    borderRadius: "12px",
+                    border: selectedUser === u ? "2px solid #38bdf8" : "1px solid #334155",
+                    background: selectedUser === u ? "rgba(56, 189, 248, 0.2)" : "#0f172a",
+                    color: selectedUser === u ? "#7dd3fc" : "#cbd5e1",
+                    fontWeight: 700,
+                    fontSize: "14px",
+                    cursor: "pointer",
+                  }}
+                >
+                  👤 {u}
+                </button>
+              ))}
+            </div>
+
+            <input type="password" placeholder="Κωδικός πρόσβασης" required value={password} onChange={(e) => setPassword(e.target.value)} style={{ ...theme.input, marginBottom: "16px", background: "#0f172a", color: "#fff", borderColor: "#334155" }} />
+            <button type="submit" style={{ ...theme.primaryBtn, width: "100%" }}>Σύνδεση ως {selectedUser} →</button>
+          </form>
+        </div>
       </div>
     );
   }
@@ -113,6 +161,7 @@ export default function FamilyTripApp() {
     { id: "travelers", label: "Ταξιδιώτες", icon: "👥" },
     { id: "accommodation", label: "Διαμονή", icon: "🏨" },
     { id: "schedule", label: "Πρόγραμμα", icon: "🗓️" },
+    { id: "restaurants", label: "Εστιατόρια", icon: "🍽️" },
     { id: "transit", label: "Μετακινήσεις", icon: "🚇" },
     { id: "tasks", label: "Tasks", icon: "✅" },
     { id: "ideas", label: "Ιδέες", icon: "💡" },
@@ -169,7 +218,8 @@ export default function FamilyTripApp() {
 
         {activeTab === "travelers" && <TravelersTab travelers={travelers} supabase={supabase} onRefresh={fetchAllData} isDesktop={isDesktop} />}
         {activeTab === "accommodation" && <AccommodationTab accommodation={accommodation} />}
-        {activeTab === "schedule" && <ScheduleTab schedule={schedule} ideas={ideas} supabase={supabase} onRefresh={fetchAllData} isDesktop={isDesktop} />}
+        {activeTab === "schedule" && <ScheduleTab schedule={schedule} ideas={ideas} restaurants={restaurants} supabase={supabase} onRefresh={fetchAllData} isDesktop={isDesktop} />}
+        {activeTab === "restaurants" && <RestaurantsTab restaurants={restaurants} supabase={supabase} onRefresh={fetchAllData} isDesktop={isDesktop} />}
 
         {activeTab === "transit" && (
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: "20px" }}>
@@ -177,7 +227,7 @@ export default function FamilyTripApp() {
               <div key={item.id} style={theme.card}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px" }}><span style={theme.tag}>{item.mode_badge}</span><span style={{ fontSize: "12px", fontWeight: 700, color: "#0284c7" }}>{item.duration_cost}</span></div>
                 <h3 style={{ margin: "6px 0 8px", fontSize: "18px", fontWeight: 800 }}>{item.route_title}</h3>
-                                <p style={{ margin: "0 0 16px", fontSize: "14px", color: "#475569" }}>{item.instructions}</p>
+                <p style={{ margin: "0 0 16px", fontSize: "14px", color: "#475569" }}>{item.instructions}</p>
                 {item.map_url && <a href={item.map_url} target="_blank" rel="noopener noreferrer" style={{ display: "inline-block", background: "#0f172a", color: "#fff", textDecoration: "none", padding: "10px 16px", borderRadius: "12px", fontSize: "13px", fontWeight: 700 }}>🗺️ Χάρτης ↗</a>}
               </div>
             ))}
@@ -242,4 +292,3 @@ export default function FamilyTripApp() {
     </div>
   );
 }
-
