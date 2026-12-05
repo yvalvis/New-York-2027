@@ -22,12 +22,17 @@ export function RestaurantsTab({ restaurants = [], supabase, onRefresh, isDeskto
   const [notes, setNotes] = useState("");
   const [loadingUrl, setLoadingUrl] = useState(false);
 
-  const [filterArea, setFilterArea] = useState("Όλα");
-  const [filterMeal, setFilterMeal] = useState("Όλα");
+  // Πολλαπλά φίλτρα (arrays): όταν είναι άδεια [], εμφανίζονται όλα
+  const [selectedAreas, setSelectedAreas] = useState<string[]>([]);
+  const [selectedMeals, setSelectedMeals] = useState<string[]>([]);
   const [groupBy, setGroupBy] = useState<"none" | "area" | "meal">("area");
   const [assigningId, setAssigningId] = useState<number | null>(null);
   const [targetDay, setTargetDay] = useState(DAYS[1]);
   const [targetHour, setTargetHour] = useState("20:00");
+
+  const toggleFilter = (item: string, list: string[], setList: (v: string[]) => void) => {
+    setList(list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
+  };
 
   const autoFillFromUrl = async (urlToParse: string) => {
     if (!urlToParse.trim()) return;
@@ -48,10 +53,6 @@ export function RestaurantsTab({ restaurants = [], supabase, onRefresh, isDeskto
     } finally {
       setLoadingUrl(false);
     }
-  };
-
-  const toggleMeal = (m: string) => {
-    setMealTypes((prev) => (prev.includes(m) ? prev.filter((x) => x !== m) : [...prev, m]));
   };
 
   const handleAdd = async (e: React.FormEvent) => {
@@ -78,8 +79,8 @@ export function RestaurantsTab({ restaurants = [], supabase, onRefresh, isDeskto
   };
 
   const filtered = restaurants.filter((r: any) => {
-    const okArea = filterArea === "Όλα" || r.neighborhood === filterArea;
-    const okMeal = filterMeal === "Όλα" || (Array.isArray(r.meal_types) && r.meal_types.includes(filterMeal));
+    const okArea = selectedAreas.length === 0 || selectedAreas.includes(r.neighborhood);
+    const okMeal = selectedMeals.length === 0 || (Array.isArray(r.meal_types) && r.meal_types.some((m: string) => selectedMeals.includes(m)));
     return okArea && okMeal;
   });
 
@@ -123,7 +124,6 @@ export function RestaurantsTab({ restaurants = [], supabase, onRefresh, isDeskto
     </div>
   );
 
-  // Ομαδοποίηση αποτελεσμάτων
   const groupedSections: { title: string; items: any[] }[] = [];
   if (groupBy === "area") {
     NEIGHBORHOODS.forEach((area) => {
@@ -150,25 +150,25 @@ export function RestaurantsTab({ restaurants = [], supabase, onRefresh, isDeskto
 
         <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "1.5fr 2fr 0.7fr" : "1fr", gap: "10px", marginBottom: "12px" }}>
           <input type="text" placeholder="Όνομα εστιατορίου *" required value={name} onChange={(e) => setName(e.target.value)} style={theme.input} />
-          <input type="text" placeholder="Διεύθυνση (π.χ. 7 Carmine St, New York)" value={address} onChange={(e) => setAddress(e.target.value)} style={theme.input} />
+          <input type="text" placeholder="Διεύθυνση" value={address} onChange={(e) => setAddress(e.target.value)} style={theme.input} />
           <input type="text" placeholder="⭐ Rating" value={rating} onChange={(e) => setRating(e.target.value)} style={theme.input} />
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center", marginBottom: "12px" }}>
           <span style={{ fontSize: "12px", fontWeight: 700, color: "#64748b" }}>Είδος:</span>
           {MEAL_OPTIONS.map((m) => (
-            <button type="button" key={m} onClick={() => toggleMeal(m)} style={{ padding: "6px 12px", borderRadius: "20px", border: "1px solid #cbd5e1", fontSize: "12px", fontWeight: 700, cursor: "pointer", background: mealTypes.includes(m) ? "#0f172a" : "#f8fafc", color: mealTypes.includes(m) ? "#fff" : "#475569" }}>{m}</button>
+            <button type="button" key={m} onClick={() => toggleFilter(m, mealTypes, setMealTypes)} style={{ padding: "6px 12px", borderRadius: "20px", border: "1px solid #cbd5e1", fontSize: "12px", fontWeight: 700, cursor: "pointer", background: mealTypes.includes(m) ? "#0f172a" : "#f8fafc", color: mealTypes.includes(m) ? "#fff" : "#475569" }}>{m}</button>
           ))}
         </div>
 
         <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "1fr 0.7fr 1.8fr auto" : "1fr", gap: "10px" }}>
           <select value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} style={theme.input}>
-            {NEIGHBORHOODS.map((n) => <option key={n} value={n}>📍 {n}</option>)}
+                        {NEIGHBORHOODS.map((n) => <option key={n} value={n}>📍 {n}</option>)}
           </select>
-                    <select value={priceLevel} onChange={(e) => setPriceLevel(e.target.value)} style={theme.input}>
+          <select value={priceLevel} onChange={(e) => setPriceLevel(e.target.value)} style={theme.input}>
             {PRICES.map((p) => <option key={p} value={p}>💵 {p}</option>)}
           </select>
-          <input type="text" placeholder="Οι σημειώσεις σου (π.χ. Κράτηση, πιάτα...)" value={notes} onChange={(e) => setNotes(e.target.value)} style={theme.input} />
+          <input type="text" placeholder="Οι σημειώσεις σου..." value={notes} onChange={(e) => setNotes(e.target.value)} style={theme.input} />
           <button type="submit" style={theme.primaryBtn}>+ Αποθήκευση</button>
         </div>
       </form>
@@ -185,23 +185,35 @@ export function RestaurantsTab({ restaurants = [], supabase, onRefresh, isDeskto
               <button key={g.id} onClick={() => setGroupBy(g.id as any)} style={{ padding: "6px 12px", borderRadius: "10px", border: "none", fontSize: "12px", fontWeight: 700, cursor: "pointer", background: groupBy === g.id ? "#0284c7" : "#f1f5f9", color: groupBy === g.id ? "#fff" : "#334155" }}>{g.label}</button>
             ))}
           </div>
-          {(filterArea !== "Όλα" || filterMeal !== "Όλα") && (
-            <button onClick={() => { setFilterArea("Όλα"); setFilterMeal("Όλα"); }} style={{ background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "8px", padding: "5px 10px", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>✕ Καθαρισμός Φίλτρων</button>
+          {(selectedAreas.length > 0 || selectedMeals.length > 0) && (
+            <button onClick={() => { setSelectedAreas([]); setSelectedMeals([]); }} style={{ background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "8px", padding: "5px 10px", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>✕ Καθαρισμός ({selectedAreas.length + selectedMeals.length})</button>
           )}
         </div>
 
         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
-          <span style={{ fontSize: "12px", fontWeight: 700, color: "#64748b" }}>Γειτονιά:</span>
-          {["Όλα", ...NEIGHBORHOODS].map((area) => (
-            <button key={area} onClick={() => setFilterArea(area)} style={{ padding: "5px 11px", borderRadius: "16px", border: "1px solid #cbd5e1", fontSize: "12px", fontWeight: 700, cursor: "pointer", background: filterArea === area ? "#0f172a" : "#fff", color: filterArea === area ? "#fff" : "#475569" }}>{area}</button>
-          ))}
+          <span style={{ fontSize: "12px", fontWeight: 700, color: "#64748b" }}>Γειτονιές:</span>
+          <button onClick={() => setSelectedAreas([])} style={{ padding: "5px 11px", borderRadius: "16px", border: "1px solid #cbd5e1", fontSize: "12px", fontWeight: 700, cursor: "pointer", background: selectedAreas.length === 0 ? "#0f172a" : "#fff", color: selectedAreas.length === 0 ? "#fff" : "#475569" }}>Όλες</button>
+          {NEIGHBORHOODS.map((area) => {
+            const active = selectedAreas.includes(area);
+            return (
+              <button key={area} onClick={() => toggleFilter(area, selectedAreas, setSelectedAreas)} style={{ padding: "5px 11px", borderRadius: "16px", border: active ? "1px solid #0284c7" : "1px solid #cbd5e1", fontSize: "12px", fontWeight: 700, cursor: "pointer", background: active ? "#0284c7" : "#fff", color: active ? "#fff" : "#475569" }}>
+                {active ? "✓ " : ""}{area}
+              </button>
+            );
+          })}
         </div>
 
         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
-          <span style={{ fontSize: "12px", fontWeight: 700, color: "#64748b" }}>Είδος:</span>
-          {["Όλα", ...MEAL_OPTIONS].map((meal) => (
-            <button key={meal} onClick={() => setFilterMeal(meal)} style={{ padding: "5px 11px", borderRadius: "16px", border: "1px solid #cbd5e1", fontSize: "12px", fontWeight: 700, cursor: "pointer", background: filterMeal === meal ? "#0f172a" : "#fff", color: filterMeal === meal ? "#fff" : "#475569" }}>{meal}</button>
-          ))}
+          <span style={{ fontSize: "12px", fontWeight: 700, color: "#64748b" }}>Είδη:</span>
+          <button onClick={() => setSelectedMeals([])} style={{ padding: "5px 11px", borderRadius: "16px", border: "1px solid #cbd5e1", fontSize: "12px", fontWeight: 700, cursor: "pointer", background: selectedMeals.length === 0 ? "#0f172a" : "#fff", color: selectedMeals.length === 0 ? "#fff" : "#475569" }}>Όλα</button>
+          {MEAL_OPTIONS.map((meal) => {
+            const active = selectedMeals.includes(meal);
+            return (
+              <button key={meal} onClick={() => toggleFilter(meal, selectedMeals, setSelectedMeals)} style={{ padding: "5px 11px", borderRadius: "16px", border: active ? "1px solid #0284c7" : "1px solid #cbd5e1", fontSize: "12px", fontWeight: 700, cursor: "pointer", background: active ? "#0284c7" : "#fff", color: active ? "#fff" : "#475569" }}>
+                {active ? "✓ " : ""}{meal}
+              </button>
+            );
+          })}
         </div>
       </div>
 
