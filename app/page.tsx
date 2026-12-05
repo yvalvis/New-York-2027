@@ -3,7 +3,9 @@
 import React, { useState, useEffect } from "react";
 import { createClient } from "@supabase/supabase-js";
 import { theme } from "./styles";
-import { TravelersTab, AccommodationTab, ScheduleTab, RestaurantsTab } from "./TripSections";
+import { TravelersTab, AccommodationTab, ScheduleTab } from "./TripSections";
+import { RestaurantsTab } from "./RestaurantsSection";
+
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
