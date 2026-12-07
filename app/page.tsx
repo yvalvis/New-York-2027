@@ -257,27 +257,8 @@ export default function FamilyTripApp() {
           </div>
         )}
 
-        {activeTab === "ideas" && <EventsTab ideas={ideas} userName={userName} supabase={supabase} onRefresh={fetchAllData} isDesktop={isDesktop} />}
-{activeTab === "map" && <TripMapTab restaurants={restaurants} ideas={ideas} isDesktop={isDesktop} />}
-          <div>
-            <form onSubmit={async (e) => { e.preventDefault(); if (!newIdeaTitle.trim()) return; await supabase?.from("ideas").insert([{ title: newIdeaTitle, author: userName, note: newIdeaNote, photo_url: "https://unsplash.com", votes: 1 }]); setNewIdeaTitle(""); setNewIdeaNote(""); fetchAllData(); }} style={{ ...theme.card, marginBottom: "24px", display: "flex", gap: "12px", flexWrap: "wrap" }}>
-              <input type="text" placeholder="Τίτλος (π.χ. Εστιατόριο / Αξιοθέατο)..." value={newIdeaTitle} onChange={(e) => setNewIdeaTitle(e.target.value)} style={{ ...theme.input, flex: 1 }} />
-              <input type="text" placeholder="Περιγραφή / Περιοχή" value={newIdeaNote} onChange={(e) => setNewIdeaNote(e.target.value)} style={{ ...theme.input, flex: 2 }} />
-              <button type="submit" style={theme.primaryBtn}>Προσθήκη</button>
-            </form>
-            <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(3, 1fr)" : "1fr", gap: "20px" }}>
-              {ideas.map((idea) => (
-                <div key={idea.id} style={{ ...theme.card, padding: 0, overflow: "hidden" }}>
-                  <img src={idea.photo_url} alt={idea.title} style={{ width: "100%", height: "170px", objectFit: "cover" }} />
-                  <div style={{ padding: "16px" }}>
-                    <h3 style={{ margin: "0 0 6px" }}>{idea.title}</h3>
-                    <p style={{ margin: "0 0 12px", fontSize: "13px", color: "#475569" }}>{idea.note}</p>
-                    <button onClick={async () => { await supabase?.from("ideas").update({ votes: idea.votes + 1 }).eq("id", idea.id); fetchAllData(); }} style={{ background: "#eff6ff", color: "#1d4ed8", border: "none", borderRadius: "10px", padding: "6px 12px", fontWeight: 800, cursor: "pointer" }}>▲ {idea.votes}</button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+               {activeTab === "ideas" && <EventsTab ideas={ideas} userName={userName} supabase={supabase} onRefresh={fetchAllData} isDesktop={isDesktop} />}
+        {activeTab === "map" && <TripMapTab restaurants={restaurants} ideas={ideas} isDesktop={isDesktop} />}
 
         {activeTab === "chat" && (
           <div style={{ maxWidth: "700px", margin: "0 auto" }}>
