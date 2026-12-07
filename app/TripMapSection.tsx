@@ -1,0 +1,187 @@
+"use client";
+import React, { useState } from "react";
+import { theme } from "./styles";
+
+// Μετατροπή συντεταγμένων (lat, lng) σε Web Mercator pixel για zoom & tiles
+function latLngToTile(lat: number, lng: number, zoom: number) {
+  const n = Math.pow(2, zoom);
+  const x = ((lng + 180) / 360) * n;
+  const latRad = (lat * Math.PI) / 180;
+  const y = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+  return { x, y };
+}
+
+export function TripMapTab({ restaurants = [], ideas = [], isDesktop }: any) {
+  const [zoom, setZoom] = useState(13);
+  const [center, setCenter] = useState({ lat: 40.742, lng: -74.006 });
+  const [selectedPin, setSelectedPin] = useState<any>(null);
+  const [showHome, setShowHome] = useState(true);
+  const [showRest, setShowRest] = useState(true);
+  const [showEvents, setShowEvents] = useState(true);
+
+  const shortlistedRests = restaurants.filter((r: any) => r.is_shortlisted && r.lat && r.lng);
+  const confirmedEvents = ideas.filter((i: any) => i.is_confirmed && i.lat && i.lng);
+
+  const pins: any[] = [];
+  if (showHome) {
+    pins.push({
+      id: "home",
+      type: "home",
+      icon: "🏠",
+      color: "#dc2626",
+      title: "Διαμονή (Hoboken)",
+      subtitle: "103 Garden Street, Hoboken, NJ 07030",
+      url: "https://google.com",
+      lat: 40.7383,
+      lng: -74.0315,
+    });
+  }
+  if (showRest) {
+    shortlistedRests.forEach((r: any) => {
+      pins.push({
+        id: `rest-${r.id}`,
+        type: "rest",
+        icon: "🍽️",
+        color: "#0284c7",
+        title: r.name,
+        subtitle: `${r.neighborhood || ""} ${r.price_level ? "• " + r.price_level : ""} ${r.rating ? "• ⭐ " + r.rating : ""}`,
+        address: r.address,
+        url: r.website_url,
+        lat: r.lat,
+        lng: r.lng,
+      });
+    });
+  }
+  if (showEvents) {
+    confirmedEvents.forEach((ev: any) => {
+      pins.push({
+        id: `ev-${ev.id}`,
+        type: "event",
+        icon: "🎟️",
+        color: "#7c3aed",
+        title: ev.title,
+        subtitle: ev.note,
+        address: ev.address,
+        lat: ev.lat,
+        lng: ev.lng,
+      });
+    });
+  }
+
+  const centerTile = latLngToTile(center.lat, center.lng, zoom);
+  const baseTileX = Math.floor(centerTile.x);
+  const baseTileY = Math.floor(centerTile.y);
+  const offsetX = (centerTile.x - baseTileX) * 256;
+  const offsetY = (centerTile.y - baseTileY) * 256;
+
+  const gridOffsets = [-2, -1, 0, 1, 2];
+
+  return (
+    <div>
+      {/* Μπάρα Φίλτρων Χάρτη */}
+      <div style={{ ...theme.card, padding: "16px 20px", marginBottom: "18px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <button onClick={() => setShowHome(!showHome)} style={{ padding: "7px 14px", borderRadius: "12px", border: "none", fontSize: "13px", fontWeight: 700, cursor: "pointer", background: showHome ? "#fee2e2" : "#f1f5f9", color: showHome ? "#b91c1c" : "#64748b" }}>
+            🏠 Διαμονή (1)
+          </button>
+          <button onClick={() => setShowRest(!showRest)} style={{ padding: "7px 14px", borderRadius: "12px", border: "none", fontSize: "13px", fontWeight: 700, cursor: "pointer", background: showRest ? "#e0f2fe" : "#f1f5f9", color: showRest ? "#0369a1" : "#64748b" }}>
+            🍽️ Shortlist Εστιατόρια ({shortlistedRests.length})
+          </button>
+          <button onClick={() => setShowEvents(!showEvents)} style={{ padding: "7px 14px", borderRadius: "12px", border: "none", fontSize: "13px", fontWeight: 700, cursor: "pointer", background: showEvents ? "#f3e8ff" : "#f1f5f9", color: showEvents ? "#6b21a8" : "#64748b" }}>
+            🎟️ Οριστικοποιημένα Events ({confirmedEvents.length})
+          </button>
+        </div>
+
+        <div style={{ display: "flex", gap: "6px" }}>
+          <button onClick={() => setCenter({ lat: 40.7383, lng: -74.0315 })} style={{ padding: "7px 12px", borderRadius: "10px", border: "1px solid #cbd5e1", background: "#fff", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>🏠 Hoboken</button>
+          <button onClick={() => setCenter({ lat: 40.7505, lng: -73.9934 })} style={{ padding: "7px 12px", borderRadius: "10px", border: "1px solid #cbd5e1", background: "#fff", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>🗽 Manhattan</button>
+          <button onClick={() => setZoom((z) => Math.min(16, z + 1))} style={{ padding: "7px 12px", borderRadius: "10px", border: "none", background: "#0f172a", color: "#fff", fontWeight: 800, cursor: "pointer" }}>+</button>
+          <button onClick={() => setZoom((z) => Math.max(11, z - 1))} style={{ padding: "7px 12px", borderRadius: "10px", border: "none", background: "#0f172a", color: "#fff", fontWeight: 800, cursor: "pointer" }}>−</button>
+        </div>
+      </div>
+
+      {/* Καμβάς Χάρτη + Κάρτα Λεπτομερειών */}
+      <div style={{ display: "grid", gridTemplateColumns: isDesktop && selectedPin ? "2fr 1fr" : "1fr", gap: "18px" }}>
+        <div style={{ position: "relative", width: "100%", height: "480px", borderRadius: "22px", overflow: "hidden", border: "1px solid #cbd5e1", background: "#e2e8f0" }}>
+          {/* Πλακίδια Χάρτη */}
+          <div style={{ position: "absolute", left: "50%", top: "50%" }}>
+            {gridOffsets.map((dx) =>
+              gridOffsets.map((dy) => (
+                <img
+                  key={`${dx}-${dy}`}
+                  src={`https://cartocdn.com{zoom}/${baseTileX + dx}/${baseTileY + dy}.png`}
+                  alt=""
+                  style={{
+                    position: "absolute",
+                    width: "256px",
+                    height: "256px",
+                    left: `${dx * 256 - offsetX}px`,
+                    top: `${dy * 256 - offsetY}px`,
+                    pointerEvents: "none",
+                    userSelect: "none",
+                  }}
+                />
+              ))
+            )}
+
+            {/* Πινέζες */}
+            {pins.map((p) => {
+              const pt = latLngToTile(p.lat, p.lng, zoom);
+              const px = (pt.x - centerTile.x) * 256;
+              const py = (pt.y - centerTile.y) * 256;
+              const isSelected = selectedPin?.id === p.id;
+              return (
+                <button
+                  key={p.id}
+                  onClick={() => { setSelectedPin(p); setCenter({ lat: p.lat, lng: p.lng }); }}
+                  title={p.title}
+                  style={{
+                    position: "absolute",
+                    left: `${px}px`,
+                    top: `${py}px`,
+                    transform: `translate(-50%, -50%) scale(${isSelected ? 1.25 : 1})`,
+                    background: p.color,
+                    color: "#fff",
+                    width: "36px",
+                    height: "36px",
+                    borderRadius: "50%",
+                    border: "3px solid #fff",
+                    boxShadow: "0 4px 12px rgba(0,0,0,0.35)",
+                    fontSize: "16px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    cursor: "pointer",
+                    zIndex: isSelected ? 20 : 10,
+                  }}
+                >
+                  {p.icon}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Κάρτα Επιλεγμένης Πινέζας */}
+        {selectedPin && (
+          <div style={theme.card}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px" }}>
+              <span style={{ ...theme.tag, background: selectedPin.color, color: "#fff" }}>
+                {selectedPin.type === "home" ? "🏠 Διαμονή" : selectedPin.type === "rest" ? "🍽️ Εστιατόριο" : "🎟️ Event"}
+              </span>
+              <button onClick={() => setSelectedPin(null)} style={{ background: "none", border: "none", fontSize: "16px", cursor: "pointer" }}>✕</button>
+            </div>
+            <h3 style={{ margin: "0 0 6px", fontSize: "20px", fontWeight: 800 }}>{selectedPin.title}</h3>
+            {selectedPin.subtitle && <p style={{ margin: "0 0 8px", fontSize: "14px", color: "#475569" }}>{selectedPin.subtitle}</p>}
+            {selectedPin.address && <p style={{ margin: "0 0 14px", fontSize: "13px", color: "#64748b" }}>📍 {selectedPin.address}</p>}
+            {selectedPin.url && (
+              <a href={selectedPin.url} target="_blank" rel="noopener noreferrer" style={{ ...theme.primaryBtn, display: "inline-block", textDecoration: "none", fontSize: "13px" }}>
+                🔗 Άνοιγμα Συνδέσμου / Χάρτη ↗
+              </a>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
