@@ -5,6 +5,8 @@ import { createClient } from "@supabase/supabase-js";
 import { theme } from "./styles";
 import { TravelersTab, AccommodationTab, ScheduleTab } from "./TripSections";
 import { RestaurantsTab } from "./RestaurantsSection";
+import { TripMapTab } from "./TripMapSection";
+
 
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
@@ -168,6 +170,7 @@ export default function FamilyTripApp() {
     { id: "tasks", label: "Tasks", icon: "✅" },
     { id: "ideas", label: "Ιδέες", icon: "💡" },
     { id: "chat", label: "Chat", icon: "💬" },
+    { id: "map", label: "Χάρτης", icon: "🗺️" },
   ];
 
   return (
@@ -222,6 +225,7 @@ export default function FamilyTripApp() {
         {activeTab === "accommodation" && <AccommodationTab accommodation={accommodation} />}
         {activeTab === "schedule" && <ScheduleTab schedule={schedule} ideas={ideas} restaurants={restaurants} supabase={supabase} onRefresh={fetchAllData} isDesktop={isDesktop} />}
         {activeTab === "restaurants" && <RestaurantsTab restaurants={restaurants} supabase={supabase} onRefresh={fetchAllData} isDesktop={isDesktop} />}
+        {activeTab === "map" && <TripMapTab restaurants={restaurants} ideas={ideas} isDesktop={isDesktop} />}
 
         {activeTab === "transit" && (
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: "20px" }}>
