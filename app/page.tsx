@@ -6,6 +6,7 @@ import { theme } from "./styles";
 import { TravelersTab, AccommodationTab, ScheduleTab } from "./TripSections";
 import { RestaurantsTab } from "./RestaurantsSection";
 import { TripMapTab } from "./TripMapSection";
+import { EventsTab } from "./EventsSection";
 
 
 
@@ -256,7 +257,8 @@ export default function FamilyTripApp() {
           </div>
         )}
 
-        {activeTab === "ideas" && (
+        {activeTab === "ideas" && <EventsTab ideas={ideas} userName={userName} supabase={supabase} onRefresh={fetchAllData} isDesktop={isDesktop} />}
+{activeTab === "map" && <TripMapTab restaurants={restaurants} ideas={ideas} isDesktop={isDesktop} />}
           <div>
             <form onSubmit={async (e) => { e.preventDefault(); if (!newIdeaTitle.trim()) return; await supabase?.from("ideas").insert([{ title: newIdeaTitle, author: userName, note: newIdeaNote, photo_url: "https://unsplash.com", votes: 1 }]); setNewIdeaTitle(""); setNewIdeaNote(""); fetchAllData(); }} style={{ ...theme.card, marginBottom: "24px", display: "flex", gap: "12px", flexWrap: "wrap" }}>
               <input type="text" placeholder="Τίτλος (π.χ. Εστιατόριο / Αξιοθέατο)..." value={newIdeaTitle} onChange={(e) => setNewIdeaTitle(e.target.value)} style={{ ...theme.input, flex: 1 }} />
