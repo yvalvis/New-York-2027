@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { theme } from "./styles";
+import { RestaurantsMap } from "./RestaurantsMap";
 
 const MEAL_OPTIONS = ["Πρωινό", "Brunch", "Streetfood", "Lunch", "Dinner"];
 const NEIGHBORHOODS = ["NJ / Hoboken", "Midtown", "West", "East", "Downtown", "Brooklyn"];
@@ -22,10 +23,10 @@ export function RestaurantsTab({ restaurants = [], supabase, onRefresh, isDeskto
   const [notes, setNotes] = useState("");
   const [loadingUrl, setLoadingUrl] = useState(false);
 
-  // Πολλαπλά φίλτρα (arrays): όταν είναι άδεια [], εμφανίζονται όλα
   const [selectedAreas, setSelectedAreas] = useState<string[]>([]);
   const [selectedMeals, setSelectedMeals] = useState<string[]>([]);
   const [groupBy, setGroupBy] = useState<"none" | "area" | "meal">("area");
+  const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [assigningId, setAssigningId] = useState<number | null>(null);
   const [targetDay, setTargetDay] = useState(DAYS[1]);
   const [targetHour, setTargetHour] = useState("20:00");
@@ -58,8 +59,27 @@ export function RestaurantsTab({ restaurants = [], supabase, onRefresh, isDeskto
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+
+    let lat: number | null = null;
+    let lng: number | null = null;
+    const urlCoords = websiteUrl.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (urlCoords) {
+      lat = parseFloat(urlCoords[1]);
+      lng = parseFloat(urlCoords[2]);
+    } else {
+      const q = encodeURIComponent(address || `${name}, New York`);
+      try {
+        const geoRes = await fetch(`https://openstreetmap.org{q}`);
+        const geoData = await geoRes.json();
+        if (geoData?.[0]) {
+          lat = parseFloat(geoData[0].lat);
+          lng = parseFloat(geoData[0].lon);
+        }
+      } catch {}
+    }
+
     await supabase.from("restaurants").insert([{
-      name, address, neighborhood, rating, price_level: priceLevel, meal_types: mealTypes, website_url: websiteUrl, notes,
+      name, address, neighborhood, rating, price_level: priceLevel, meal_types: mealTypes, website_url: websiteUrl, notes, lat, lng,
     }]);
     setWebsiteUrl(""); setName(""); setAddress(""); setRating(""); setNotes(""); setMealTypes(["Dinner"]);
     onRefresh();
@@ -94,22 +114,18 @@ export function RestaurantsTab({ restaurants = [], supabase, onRefresh, isDeskto
           <button onClick={async () => { await supabase.from("restaurants").delete().eq("id", r.id); onRefresh(); }} style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer" }}>🗑️</button>
         </div>
       </div>
-
       <h3 style={{ margin: "0 0 4px", fontSize: "18px", fontWeight: 800 }}>{r.name}</h3>
       {r.address && <div style={{ fontSize: "12px", color: "#64748b", marginBottom: "8px" }}>🗺️ {r.address}</div>}
-
       <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "10px" }}>
         {(r.meal_types || []).map((m: string) => (
           <span key={m} style={{ background: "#f1f5f9", color: "#334155", fontSize: "11px", fontWeight: 700, padding: "3px 10px", borderRadius: "12px" }}>{m}</span>
         ))}
       </div>
       {r.notes && <p style={{ fontSize: "13px", color: "#334155", background: "#f8fafc", padding: "8px 10px", borderRadius: "10px", margin: "0 0 12px" }}>📝 {r.notes}</p>}
-
       <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
         {r.website_url && <a href={r.website_url} target="_blank" rel="noopener noreferrer" style={{ background: "#0f172a", color: "#fff", textDecoration: "none", padding: "8px 12px", borderRadius: "10px", fontSize: "12px", fontWeight: 700 }}>🔗 Άνοιγμα URL ↗</a>}
         <button onClick={() => setAssigningId(assigningId === r.id ? null : r.id)} style={{ background: "#eff6ff", color: "#1d4ed8", border: "none", borderRadius: "10px", padding: "8px 12px", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>📅 Στο Πρόγραμμα</button>
       </div>
-
       {assigningId === r.id && (
         <div style={{ marginTop: "12px", paddingTop: "12px", borderTop: "1px dashed #cbd5e1", display: "flex", flexDirection: "column", gap: "8px" }}>
           <select value={targetDay} onChange={(e) => setTargetDay(e.target.value)} style={{ ...theme.input, padding: "8px", fontSize: "12px" }}>
@@ -123,7 +139,6 @@ export function RestaurantsTab({ restaurants = [], supabase, onRefresh, isDeskto
       )}
     </div>
   );
-
   const groupedSections: { title: string; items: any[] }[] = [];
   if (groupBy === "area") {
     NEIGHBORHOODS.forEach((area) => {
@@ -163,7 +178,7 @@ export function RestaurantsTab({ restaurants = [], supabase, onRefresh, isDeskto
 
         <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "1fr 0.7fr 1.8fr auto" : "1fr", gap: "10px" }}>
           <select value={neighborhood} onChange={(e) => setNeighborhood(e.target.value)} style={theme.input}>
-                        {NEIGHBORHOODS.map((n) => <option key={n} value={n}>📍 {n}</option>)}
+            {NEIGHBORHOODS.map((n) => <option key={n} value={n}>📍 {n}</option>)}
           </select>
           <select value={priceLevel} onChange={(e) => setPriceLevel(e.target.value)} style={theme.input}>
             {PRICES.map((p) => <option key={p} value={p}>💵 {p}</option>)}
@@ -176,17 +191,17 @@ export function RestaurantsTab({ restaurants = [], supabase, onRefresh, isDeskto
       <div style={{ ...theme.card, padding: "16px 20px", marginBottom: "22px", display: "flex", flexDirection: "column", gap: "12px" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
           <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
-            <span style={{ fontSize: "12px", fontWeight: 800, color: "#64748b" }}>Ομαδοποίηση:</span>
-            {[
-              { id: "area", label: "📍 Ανά Γειτονιά" },
-              { id: "meal", label: "🍴 Ανά Είδος" },
-              { id: "none", label: "📋 Όλα μαζί" },
-            ].map((g) => (
-              <button key={g.id} onClick={() => setGroupBy(g.id as any)} style={{ padding: "6px 12px", borderRadius: "10px", border: "none", fontSize: "12px", fontWeight: 700, cursor: "pointer", background: groupBy === g.id ? "#0284c7" : "#f1f5f9", color: groupBy === g.id ? "#fff" : "#334155" }}>{g.label}</button>
-            ))}
+            <button onClick={() => setViewMode("list")} style={{ padding: "7px 14px", borderRadius: "10px", border: "none", fontSize: "12px", fontWeight: 800, cursor: "pointer", background: viewMode === "list" ? "#0f172a" : "#f1f5f9", color: viewMode === "list" ? "#fff" : "#334155" }}>📋 Κάρτες</button>
+            <button onClick={() => setViewMode("map")} style={{ padding: "7px 14px", borderRadius: "10px", border: "none", fontSize: "12px", fontWeight: 800, cursor: "pointer", background: viewMode === "map" ? "#0284c7" : "#f1f5f9", color: viewMode === "map" ? "#fff" : "#334155" }}>🗺️ Χάρτης με Πινέζες</button>
           </div>
-          {(selectedAreas.length > 0 || selectedMeals.length > 0) && (
-            <button onClick={() => { setSelectedAreas([]); setSelectedMeals([]); }} style={{ background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "8px", padding: "5px 10px", fontSize: "12px", fontWeight: 700, cursor: "pointer" }}>✕ Καθαρισμός ({selectedAreas.length + selectedMeals.length})</button>
+
+          {viewMode === "list" && (
+            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
+              <span style={{ fontSize: "12px", fontWeight: 800, color: "#64748b" }}>Ομαδοποίηση:</span>
+              {[{ id: "area", label: "📍 Γειτονιά" }, { id: "meal", label: "🍴 Είδος" }, { id: "none", label: "Όλα" }].map((g) => (
+                <button key={g.id} onClick={() => setGroupBy(g.id as any)} style={{ padding: "6px 12px", borderRadius: "10px", border: "none", fontSize: "12px", fontWeight: 700, cursor: "pointer", background: groupBy === g.id ? "#0284c7" : "#f1f5f9", color: groupBy === g.id ? "#fff" : "#334155" }}>{g.label}</button>
+              ))}
+            </div>
           )}
         </div>
 
@@ -217,17 +232,20 @@ export function RestaurantsTab({ restaurants = [], supabase, onRefresh, isDeskto
         </div>
       </div>
 
-      {groupedSections.map((sec) => (
-        <div key={sec.title} style={{ marginBottom: "28px" }}>
-          <h3 style={{ fontSize: "19px", fontWeight: 800, color: "#0f172a", margin: "0 0 14px", paddingBottom: "8px", borderBottom: "2px solid #e2e8f0" }}>
-            {sec.title} <span style={{ fontSize: "13px", color: "#64748b", fontWeight: 600 }}>({sec.items.length})</span>
-          </h3>
-          <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(3, 1fr)" : "1fr", gap: "18px" }}>
-            {sec.items.map(renderCard)}
+      {viewMode === "map" ? (
+        <RestaurantsMap restaurants={filtered} />
+      ) : (
+        groupedSections.map((sec) => (
+          <div key={sec.title} style={{ marginBottom: "28px" }}>
+            <h3 style={{ fontSize: "19px", fontWeight: 800, color: "#0f172a", margin: "0 0 14px", paddingBottom: "8px", borderBottom: "2px solid #e2e8f0" }}>
+              {sec.title} <span style={{ fontSize: "13px", color: "#64748b", fontWeight: 600 }}>({sec.items.length})</span>
+            </h3>
+            <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(3, 1fr)" : "1fr", gap: "18px" }}>
+              {sec.items.map(renderCard)}
+            </div>
           </div>
-        </div>
-      ))}
+        ))
+      )}
     </div>
   );
 }
-
