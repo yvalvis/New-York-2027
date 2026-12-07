@@ -38,14 +38,12 @@ export function RestaurantsMap({ restaurants = [] }: { restaurants: any[] }) {
       const homeIcon = L.divIcon({
         html: '<div style="background:#dc2626;color:#fff;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,0.35);">🏠</div>',
         className: "",
-        iconSize:,
-        iconAnchor:,
       });
       L.marker([40.7383, -74.0315], { icon: homeIcon })
         .addTo(map)
         .bindPopup("<b>🏠 Διαμονή (Hoboken)</b><br/>103 Garden St, Hoboken, NJ");
 
-      const bounds: [number, number][] = [[40.7383, -74.0315]];
+      const bounds: any[] = [[40.7383, -74.0315]];
 
       restaurants.forEach((r) => {
         if (r.lat && r.lng) {
@@ -53,8 +51,6 @@ export function RestaurantsMap({ restaurants = [] }: { restaurants: any[] }) {
           const pinIcon = L.divIcon({
             html: '<div style="background:#0284c7;color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,0.35);">🍽️</div>',
             className: "",
-            iconSize:,
-            iconAnchor:,
           });
 
           const popupHtml = `
