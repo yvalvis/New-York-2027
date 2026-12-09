@@ -258,7 +258,6 @@ export default function FamilyTripApp() {
         )}
 
                {activeTab === "ideas" && <EventsTab ideas={ideas} userName={userName} supabase={supabase} onRefresh={fetchAllData} isDesktop={isDesktop} />}
-        {activeTab === "map" && <TripMapTab restaurants={restaurants} ideas={ideas} isDesktop={isDesktop} />}
 
         {activeTab === "chat" && (
           <div style={{ maxWidth: "700px", margin: "0 auto" }}>
