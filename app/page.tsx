@@ -6,6 +6,7 @@ import { theme } from "./styles";
 import { TravelersTab, AccommodationTab, ScheduleTab } from "./TripSections";
 import { RestaurantsTab } from "./RestaurantsSection";
 import { TripMapTab } from "./TripMapSection";
+import { ShoppingTab } from "./ShoppingSection";
 import { EventsTab } from "./EventsSection";
 
 
@@ -32,6 +33,7 @@ export default function FamilyTripApp() {
   const [accommodation, setAccommodation] = useState<any[]>([]);
   const [schedule, setSchedule] = useState<any[]>([]);
   const [restaurants, setRestaurants] = useState<any[]>([]);
+  const [shopping, setShopping] = useState<any[]>([]);
   const [transit, setTransit] = useState<any[]>([]);
   const [tasks, setTasks] = useState<any[]>([]);
   const [ideas, setIdeas] = useState<any[]>([]);
@@ -87,6 +89,9 @@ export default function FamilyTripApp() {
     if (accRes.data) setAccommodation(accRes.data);
     if (sRes.data) setSchedule(sRes.data);
     if (restRes.data) setRestaurants(restRes.data);
+    const { data: shopData } = await supabase.from("shopping").select("*").order("id");
+if (shopData) setShopping(shopData);
+
     if (trnRes.data) setTransit(trnRes.data);
     if (tskRes.data) setTasks(tskRes.data);
     if (iRes.data) setIdeas(iRes.data);
@@ -172,6 +177,7 @@ export default function FamilyTripApp() {
     { id: "ideas", label: "Ιδέες", icon: "💡" },
     { id: "chat", label: "Chat", icon: "💬" },
     { id: "map", label: "Χάρτης", icon: "🗺️" },
+    { id: "shopping", label: "Shopping", icon: "🛍️" },
   ];
 
   return (
@@ -261,7 +267,8 @@ export default function FamilyTripApp() {
         {activeTab === "accommodation" && <AccommodationTab accommodation={accommodation} />}
         {activeTab === "schedule" && <ScheduleTab schedule={schedule} ideas={ideas} restaurants={restaurants} supabase={supabase} onRefresh={fetchAllData} isDesktop={isDesktop} />}
         {activeTab === "restaurants" && <RestaurantsTab restaurants={restaurants} supabase={supabase} onRefresh={fetchAllData} isDesktop={isDesktop} />}
-        {activeTab === "map" && <TripMapTab restaurants={restaurants} ideas={ideas} isDesktop={isDesktop} />}
+          {activeTab === "shopping" && <ShoppingTab shopping={shopping} supabase={supabase} onRefresh={fetchAllData} isDesktop={isDesktop} />}
+        {activeTab === "map" && <TripMapTab restaurants={restaurants} ideas={ideas} shopping={shopping} isDesktop={isDesktop} />}
 
         {activeTab === "transit" && (
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: "20px" }}>
