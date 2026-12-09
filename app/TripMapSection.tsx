@@ -1,8 +1,7 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { theme } from "./styles";
 
-// Μετατροπή συντεταγμένων (lat, lng) σε Web Mercator pixel για zoom & tiles
 function latLngToTile(lat: number, lng: number, zoom: number) {
   const n = Math.pow(2, zoom);
   const x = ((lng + 180) / 360) * n;
@@ -19,7 +18,6 @@ function tileToLatLng(x: number, y: number, zoom: number) {
   return { lat, lng };
 }
 
-
 export function TripMapTab({ restaurants = [], ideas = [], isDesktop }: any) {
   const [zoom, setZoom] = useState(13);
   const [center, setCenter] = useState({ lat: 40.742, lng: -74.006 });
@@ -28,67 +26,47 @@ export function TripMapTab({ restaurants = [], ideas = [], isDesktop }: any) {
   const [showRest, setShowRest] = useState(true);
   const [showEvents, setShowEvents] = useState(true);
 
-const dragRef = useRef<{ startX: number; startY: number; startTileX: number; startTileY: number } | null>(null);
-const handlePointerDown = (e: React.PointerEvent) => {
-  if ((e.target as HTMLElement).tagName === "BUTTON") return;
-  const ct = latLngToTile(center.lat, center.lng, zoom);
-  dragRef.current = { startX: e.clientX, startY: e.clientY, startTileX: ct.x, startTileY: ct.y };
-  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-};
-const handlePointerMove = (e: React.PointerEvent) => {
-  if (!dragRef.current) return;
-  const dx = (e.clientX - dragRef.current.startX) / 256;
-  const dy = (e.clientY - dragRef.current.startY) / 256;
-  setCenter(tileToLatLng(dragRef.current.startTileX - dx, dragRef.current.startTileY - dy, zoom));
-};
-const handlePointerUp = () => { dragRef.current = null; };
+  const dragRef = useRef<{ startX: number; startY: number; startTileX: number; startTileY: number } | null>(null);
+  const handlePointerDown = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).tagName === "BUTTON") return;
+    const ct = latLngToTile(center.lat, center.lng, zoom);
+    dragRef.current = { startX: e.clientX, startY: e.clientY, startTileX: ct.x, startTileY: ct.y };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!dragRef.current) return;
+    const dx = (e.clientX - dragRef.current.startX) / 256;
+    const dy = (e.clientY - dragRef.current.startY) / 256;
+    setCenter(tileToLatLng(dragRef.current.startTileX - dx, dragRef.current.startTileY - dy, zoom));
+  };
+  const handlePointerUp = () => { dragRef.current = null; };
 
-  
   const shortlistedRests = restaurants.filter((r: any) => r.is_shortlisted && r.lat && r.lng);
   const confirmedEvents = ideas.filter((i: any) => i.is_confirmed && i.lat && i.lng);
 
   const pins: any[] = [];
   if (showHome) {
     pins.push({
-      id: "home",
-      type: "home",
-      icon: "🏠",
-      color: "#dc2626",
-      title: "Διαμονή (Hoboken)",
+      id: "home", type: "home", icon: "🏠", color: "#dc2626", title: "Διαμονή (Hoboken)",
       subtitle: "103 Garden Street, Hoboken, NJ 07030",
       url: "https://google.com",
-      lat: 40.7383,
-      lng: -74.0315,
+      lat: 40.7383, lng: -74.0315,
     });
   }
   if (showRest) {
     shortlistedRests.forEach((r: any) => {
       pins.push({
-        id: `rest-${r.id}`,
-        type: "rest",
-        icon: "🍽️",
-        color: "#0284c7",
-        title: r.name,
+        id: `rest-${r.id}`, type: "rest", icon: "🍽️", color: "#0284c7", title: r.name,
         subtitle: `${r.neighborhood || ""} ${r.price_level ? "• " + r.price_level : ""} ${r.rating ? "• ⭐ " + r.rating : ""}`,
-        address: r.address,
-        url: r.website_url,
-        lat: r.lat,
-        lng: r.lng,
+        address: r.address, url: r.website_url, lat: r.lat, lng: r.lng,
       });
     });
   }
   if (showEvents) {
     confirmedEvents.forEach((ev: any) => {
       pins.push({
-        id: `ev-${ev.id}`,
-        type: "event",
-        icon: "🎟️",
-        color: "#7c3aed",
-        title: ev.title,
-        subtitle: ev.note,
-        address: ev.address,
-        lat: ev.lat,
-        lng: ev.lng,
+        id: `ev-${ev.id}`, type: "event", icon: "🎟️", color: "#7c3aed", title: ev.title,
+        subtitle: ev.note, address: ev.address, lat: ev.lat, lng: ev.lng,
       });
     });
   }
@@ -98,10 +76,10 @@ const handlePointerUp = () => { dragRef.current = null; };
   const baseTileY = Math.floor(centerTile.y);
   const offsetX = (centerTile.x - baseTileX) * 256;
   const offsetY = (centerTile.y - baseTileY) * 256;
-
   const gridOffsets = [-2, -1, 0, 1, 2];
 
   return (
+
     <div>
       {/* Μπάρα Φίλτρων Χάρτη */}
       <div style={{ ...theme.card, padding: "16px 20px", marginBottom: "18px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
