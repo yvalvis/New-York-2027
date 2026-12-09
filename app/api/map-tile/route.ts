@@ -6,12 +6,15 @@ export async function GET(req: Request) {
   const x = searchParams.get("x") || "2411";
   const y = searchParams.get("y") || "3079";
 
-  const tileUrl = `https://cartocdn.com{z}/${x}/${y}.png`;
+  const host = "https://cartocdn.com";
+  const path = "/rastertiles/voyager/" + z + "/" + x + "/" + y + ".png";
+  const tileUrl = "https://" + host + path;
 
   try {
     const res = await fetch(tileUrl, {
       headers: { "User-Agent": "NewYork2027FamilyApp/1.0" },
     });
+    if (!res.ok) return new NextResponse(null, { status: 404 });
     const buffer = await res.arrayBuffer();
     return new NextResponse(buffer, {
       headers: {
