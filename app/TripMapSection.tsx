@@ -108,19 +108,19 @@ export function TripMapTab({ restaurants = [], ideas = [], isDesktop }: any) {
             {gridOffsets.map((dx) =>
               gridOffsets.map((dy) => (
                 <img
-                  key={`${dx}-${dy}`}
-                  src={`https://arcgisonline.com{zoom}/${baseTileY + dy}/${baseTileX + dx}`}
-                  alt=""
-                  style={{
-                    position: "absolute",
-                    width: "256px",
-                    height: "256px",
-                    left: `${dx * 256 - offsetX}px`,
-                    top: `${dy * 256 - offsetY}px`,
-                    pointerEvents: "none",
-                    userSelect: "none",
-                  }}
-                />
+  key={`${dx}-${dy}`}
+  src={"https://openstreetmap.org" + zoom + "/" + (baseTileX + dx) + "/" + (baseTileY + dy) + ".png"}
+  alt=""
+  style={{
+    position: "absolute",
+    width: 256,
+    height: 256,
+    left: dx * 256 - offsetX,
+    top: dy * 256 - offsetY,
+    pointerEvents: "none",
+    userSelect: "none",
+  }}
+/>
               ))
             )}
 
@@ -137,8 +137,8 @@ export function TripMapTab({ restaurants = [], ideas = [], isDesktop }: any) {
                   title={p.title}
                   style={{
                     position: "absolute",
-                    left: `${px}px`,
-                    top: `${py}px`,
+                    left: px,
+                    top: py,
                     transform: `translate(-50%, -50%) scale(${isSelected ? 1.25 : 1})`,
                     background: p.color,
                     color: "#fff",
