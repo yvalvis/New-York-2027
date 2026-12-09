@@ -18,13 +18,15 @@ function tileToLatLng(x: number, y: number, zoom: number) {
   return { lat, lng };
 }
 
-export function TripMapTab({ restaurants = [], ideas = [], isDesktop }: any) {
+export function TripMapTab({ restaurants = [], ideas = [], shopping = [], isDesktop }: any) {
   const [zoom, setZoom] = useState(13);
   const [center, setCenter] = useState({ lat: 40.742, lng: -74.006 });
   const [selectedPin, setSelectedPin] = useState<any>(null);
   const [showHome, setShowHome] = useState(true);
   const [showRest, setShowRest] = useState(true);
   const [showEvents, setShowEvents] = useState(true);
+  const [showShop, setShowShop] = useState(true);
+const shortlistedShop = shopping.filter((s: any) => s.is_shortlisted && s.lat && s.lng);
 
   const dragRef = useRef<{ startX: number; startY: number; startTileX: number; startTileY: number } | null>(null);
 
@@ -94,7 +96,23 @@ export function TripMapTab({ restaurants = [], ideas = [], isDesktop }: any) {
       });
     });
   }
-
+if (showShop) {
+  shortlistedShop.forEach((s: any) => {
+    pins.push({
+      id: "shop-" + s.id,
+      type: "shop",
+      icon: "🛍️",
+      color: "#db2777",
+      title: s.name,
+      subtitle: (s.category || "") + (s.neighborhood ? " • " + s.neighborhood : ""),
+      address: s.address,
+      url: s.website_url,
+      lat: s.lat,
+      lng: s.lng,
+    });
+  });
+}
+  
   const centerTile = latLngToTile(center.lat, center.lng, zoom);
   const baseTileX = Math.floor(centerTile.x);
   const baseTileY = Math.floor(centerTile.y);
@@ -109,6 +127,8 @@ export function TripMapTab({ restaurants = [], ideas = [], isDesktop }: any) {
           <button onClick={() => setShowHome(!showHome)} style={{ padding: "6px 12px", borderRadius: "12px", border: "none", fontSize: "12px", fontWeight: 700, cursor: "pointer", background: showHome ? "#fee2e2" : "#f1f5f9", color: showHome ? "#b91c1c" : "#64748b" }}>🏠 Διαμονή (1)</button>
           <button onClick={() => setShowRest(!showRest)} style={{ padding: "6px 12px", borderRadius: "12px", border: "none", fontSize: "12px", fontWeight: 700, cursor: "pointer", background: showRest ? "#e0f2fe" : "#f1f5f9", color: showRest ? "#0369a1" : "#64748b" }}>🍽️ Εστιατόρια ({shortlistedRests.length})</button>
           <button onClick={() => setShowEvents(!showEvents)} style={{ padding: "6px 12px", borderRadius: "12px", border: "none", fontSize: "12px", fontWeight: 700, cursor: "pointer", background: showEvents ? "#f3e8ff" : "#f1f5f9", color: showEvents ? "#6b21a8" : "#64748b" }}>🎟️ Events ({confirmedEvents.length})</button>
+          <button onClick={() => setShowShop(!showShop)} style={{ padding: "6px 12px", borderRadius: "12px", border: "none", fontSize: "12px", fontWeight: 700, cursor: "pointer", background: showShop ? "#fce7f3" : "#f1f5f9", color: showShop ? "#9d174d" : "#64748b" }}>🛍️ Shopping ({shortlistedShop.length})</button>
+
         </div>
 
         <div style={{ display: "flex", gap: "6px" }}>
