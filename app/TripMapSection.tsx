@@ -109,7 +109,7 @@ export function TripMapTab({ restaurants = [], ideas = [], isDesktop }: any) {
               gridOffsets.map((dy) => (
                 <img
   key={`${dx}-${dy}`}
-  src={"https://openstreetmap.org" + zoom + "/" + (baseTileX + dx) + "/" + (baseTileY + dy) + ".png"}
+src={"https://wikimedia.org" + zoom + "/" + (baseTileX + dx) + "/" + (baseTileY + dy) + ".png"}
   alt=""
   style={{
     position: "absolute",
