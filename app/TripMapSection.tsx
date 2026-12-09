@@ -115,6 +115,7 @@ src={"https://arcgisonline.com" + zoom + "/" + (baseTileY + dy) + "/" + (baseTil
     position: "absolute",
     width: 256,
     height: 256,
+    maxWidth: "none",
     left: dx * 256 - offsetX,
     top: dy * 256 - offsetY,
     pointerEvents: "none",
