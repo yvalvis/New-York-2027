@@ -11,6 +11,15 @@ function latLngToTile(lat: number, lng: number, zoom: number) {
   return { x, y };
 }
 
+function tileToLatLng(x: number, y: number, zoom: number) {
+  const n = Math.pow(2, zoom);
+  const lng = (x / n) * 360 - 180;
+  const latRad = Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n)));
+  const lat = (latRad * 180) / Math.PI;
+  return { lat, lng };
+}
+
+
 export function TripMapTab({ restaurants = [], ideas = [], isDesktop }: any) {
   const [zoom, setZoom] = useState(13);
   const [center, setCenter] = useState({ lat: 40.742, lng: -74.006 });
@@ -19,6 +28,22 @@ export function TripMapTab({ restaurants = [], ideas = [], isDesktop }: any) {
   const [showRest, setShowRest] = useState(true);
   const [showEvents, setShowEvents] = useState(true);
 
+const dragRef = useRef<{ startX: number; startY: number; startTileX: number; startTileY: number } | null>(null);
+const handlePointerDown = (e: React.PointerEvent) => {
+  if ((e.target as HTMLElement).tagName === "BUTTON") return;
+  const ct = latLngToTile(center.lat, center.lng, zoom);
+  dragRef.current = { startX: e.clientX, startY: e.clientY, startTileX: ct.x, startTileY: ct.y };
+  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+};
+const handlePointerMove = (e: React.PointerEvent) => {
+  if (!dragRef.current) return;
+  const dx = (e.clientX - dragRef.current.startX) / 256;
+  const dy = (e.clientY - dragRef.current.startY) / 256;
+  setCenter(tileToLatLng(dragRef.current.startTileX - dx, dragRef.current.startTileY - dy, zoom));
+};
+const handlePointerUp = () => { dragRef.current = null; };
+
+  
   const shortlistedRests = restaurants.filter((r: any) => r.is_shortlisted && r.lat && r.lng);
   const confirmedEvents = ideas.filter((i: any) => i.is_confirmed && i.lat && i.lng);
 
@@ -104,6 +129,12 @@ export function TripMapTab({ restaurants = [], ideas = [], isDesktop }: any) {
       <div style={{ display: "grid", gridTemplateColumns: isDesktop && selectedPin ? "2fr 1fr" : "1fr", gap: "18px" }}>
         <div style={{ position: "relative", width: "100%", height: "480px", borderRadius: "22px", overflow: "hidden", border: "1px solid #cbd5e1", background: "#e2e8f0" }}>
           {/* Πλακίδια Χάρτη */}
+          <div
+  onPointerDown={handlePointerDown}
+  onPointerMove={handlePointerMove}
+  onPointerUp={handlePointerUp}
+  style={{ position: "relative", width: "100%", height: "480px", borderRadius: "22px", overflow: "hidden", border: "1px solid #cbd5e1", background: "#e2e8f0", cursor: "grab", touchAction: "none" }}
+>
           <div style={{ position: "absolute", left: "50%", top: "50%" }}>
             {gridOffsets.map((dx) =>
               gridOffsets.map((dy) => (
