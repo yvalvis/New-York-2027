@@ -195,17 +195,52 @@ export default function FamilyTripApp() {
         </div>
       </header>
 
-      <div style={theme.floatingNavWrapper}>
-        <nav style={theme.floatingNav}>
-          {navItems.map((tab) => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{ ...theme.navBtn, background: activeTab === tab.id ? "#0f172a" : "transparent", color: activeTab === tab.id ? "#fff" : "#475569" }}>
-              <span>{tab.icon}</span> {tab.label}
-            </button>
-          ))}
+            <div style={{ maxWidth: "1260px", margin: "-28px auto 60px", padding: "0 20px", display: "flex", flexDirection: isDesktop ? "row" : "column", gap: "24px", alignItems: "flex-start", position: "relative", zIndex: 10 }}>
+        <nav style={{
+          background: "#ffffff",
+          borderRadius: "22px",
+          padding: "12px",
+          boxShadow: "0 12px 30px -5px rgba(15, 23, 42, 0.12)",
+          border: "1px solid #e2e8f0",
+          width: isDesktop ? "230px" : "100%",
+          flexShrink: 0,
+          position: isDesktop ? "sticky" : "static",
+          top: "20px",
+          display: "grid",
+          gridTemplateColumns: isDesktop ? "1fr" : "repeat(2, 1fr)",
+          gap: "6px",
+        }}>
+          {navItems.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                style={{
+                  border: "none",
+                  padding: "12px 14px",
+                  borderRadius: "14px",
+                  fontSize: "14px",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "10px",
+                  textAlign: "left",
+                  background: active ? "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)" : "transparent",
+                  color: active ? "#ffffff" : "#475569",
+                  boxShadow: active ? "0 4px 12px rgba(15,23,42,0.18)" : "none",
+                }}
+              >
+                <span style={{ fontSize: "17px" }}>{tab.icon}</span>
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </nav>
-      </div>
 
-      <main style={theme.main}>
+        <main style={{ flex: 1, width: "100%", minWidth: 0 }}>
+
         {activeTab === "tickets" && (
           <div style={{ display: "grid", gridTemplateColumns: isDesktop ? "repeat(2, 1fr)" : "1fr", gap: "20px" }}>
             {tickets.map((t) => (
@@ -275,7 +310,9 @@ export default function FamilyTripApp() {
             </form>
           </div>
         )}
-      </main>
+            </main>
     </div>
-  );
+  </div>
+);
 }
+
