@@ -57,7 +57,7 @@ export function TripMapTab({ restaurants = [], ideas = [], isDesktop }: any) {
     shortlistedRests.forEach((r: any) => {
       pins.push({
         id: `rest-${r.id}`, type: "rest", icon: "🍽️", color: "#0284c7", title: r.name,
-subtitle: `${r.neighborhood || ""} ${r.price_level ? "• " + r.price_level : ""} ${r.rating ? "• ⭐ " + r.rating : ""}`,
+subtitle: (r.neighborhood || "") + " " + (r.price_level || "") + (r.rating ? " ⭐ " + r.rating : ""),
         address: r.address, url: r.website_url, lat: r.lat, lng: r.lng,
       });
     });
