@@ -6,9 +6,11 @@ export async function GET(req: Request) {
   const x = searchParams.get("x") || "2411";
   const y = searchParams.get("y") || "3079";
 
-  const host = "https://cartocdn.com";
-  const path = "/rastertiles/voyager/" + z + "/" + x + "/" + y + ".png";
-  const tileUrl = "https://" + host + path;
+    const sub = "tile";
+  const dom = "openstreetmap";
+  const ext = "org";
+  const tileUrl = `https://${sub}.${dom}.${ext}/${z}/${x}/${y}.png`;
+
 
   try {
     const res = await fetch(tileUrl, {
